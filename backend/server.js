@@ -9,7 +9,24 @@ const cors     = require('cors');
 const dotenv   = require('dotenv');
 const crypto   = require('crypto');
 dotenv.config();
+// ─── Filtre de mots interdits ────────────────────────────────
+const MOTS_INTERDITS = [
+  // Insultes homophobes
+  'pédé', 'tapette', 'fiotte', 'gouine', 'travelo',
+  // Insultes racistes
+  'nègre', 'negro', 'nigg', 'bougnoule', 'raton', 'youpin', 'feuj', 'chinetoque',
+  // Insultes sexistes
+  'salope', 'pute', 'chienne', 'connasse',
+  // Terrorisme
+  'jihad', 'daesh', 'attentat', 'bombe', 'terroriste', 'allah akbar',
+  // Harcèlement
+  'suicide', 'tue-toi', 'crève', 'mort', 'je vais te tuer',
+];
 
+function contientMotInterdit(texte) {
+  const texteLower = texte.toLowerCase();
+  return MOTS_INTERDITS.some(mot => texteLower.includes(mot));
+}
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -177,11 +194,35 @@ app.get('/api/likes', authenticateToken, async (req, res) => {
   }
 });
 
-app.post('/api/message', authenticateToken, async (req, res) => {
+aapp.post('/api/message', authenticateToken, async (req, res) => {
   const { to_email, texte } = req.body;
   const from_email = req.user.email;
   if (!to_email || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
+  if (contientMotInterdit(texte)) {
+  return res.status(400).json({ 
+    error: 'Votre message contient des termes inappropriés et ne peut pas être envoyé.',
+    interdit: true
+  });
+}
   try {
+    const [userRows] = await db.promise().query(
+      'SELECT premium FROM utilisateurs WHERE email = ?', [from_email]
+    );
+    const isPremium = userRows[0]?.premium || false;
+
+    if (!isPremium) {
+      const [[{ count }]] = await db.promise().query(
+        'SELECT COUNT(*) as count FROM messages WHERE from_email = ? AND to_email = ?',
+        [from_email, to_email]
+      );
+      if (count >= 3) {
+        return res.status(403).json({ 
+          error: 'Limite atteinte. Passe à la formule Connexion pour envoyer des messages illimités !',
+          limite: true
+        });
+      }
+    }
+
     const temps = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     await db.promise().query(
       'INSERT INTO messages (from_email, to_email, texte, temps) VALUES (?, ?, ?, ?)',
