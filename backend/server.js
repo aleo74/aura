@@ -26,6 +26,9 @@ const db = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
 });
+db.promise().query('SELECT 1')
+  .then(() => console.log('✅ MySQL connecté !'))
+  .catch(err => console.log('❌ MySQL erreur:', err.message));
 
 // ─── Middleware JWT ──────────────────────────────────────────
 function authenticateToken(req, res, next) {
