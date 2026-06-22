@@ -329,8 +329,6 @@ async function envoyerChatPopup(email, id) {
             msgFiltre.style.display = "block";
             setTimeout(() => msgFiltre.style.display = "none", 3000);
         }
-        let user = getUser();
-        if (user) logErreur(`Message bloqué : ${filtre.raison}`, "chat");
         input.value = "";
         return;
     }
@@ -338,7 +336,35 @@ async function envoyerChatPopup(email, id) {
     let user = getUser();
     if (!user) return;
 
-    let temps = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    try {
+        const token = localStorage.getItem('aura_token');
+        const res = await fetch('https://aura-backend-dmm6.onrender.com/api/message', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ to_email: email, texte: text })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            let msgFiltre = document.getElementById("filtreMsg-" + id);
+            if (msgFiltre) {
+                msgFiltre.textContent = data.error || 'Message non envoyé.';
+                msgFiltre.style.display = "block";
+                setTimeout(() => msgFiltre.style.display = "none", 3000);
+            }
+            return;
+        }
+
+        input.value = "";
+        loadChatPopup(email, id);
+    } catch (err) {
+        console.error(err);
+    }
+}
 
     // Sauvegarder via API ET localStorage
     await saveMessage(user.email, email, text, temps);
