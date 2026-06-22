@@ -170,11 +170,31 @@ app.post('/api/like', authenticateToken, async (req, res) => {
       'INSERT IGNORE INTO likes (de_email, vers_email) VALUES (?, ?)',
       [de_email, vers_email]
     );
+
+    // Vérifier si c'est un match
     const [rows] = await db.promise().query(
       'SELECT id FROM likes WHERE de_email = ? AND vers_email = ?',
       [vers_email, de_email]
     );
-    res.json({ like: true, match: rows.length > 0 });
+    const isMatch = rows.length > 0;
+
+    if (isMatch) {
+      // Récupérer les pseudos
+      const [[moi]]  = await db.promise().query('SELECT pseudo FROM utilisateurs WHERE email = ?', [de_email]);
+      const [[autre]] = await db.promise().query('SELECT pseudo FROM utilisateurs WHERE email = ?', [vers_email]);
+
+      // Notifier les deux
+      await db.promise().query(
+        'INSERT INTO notifications (email, type, contenu) VALUES (?, ?, ?)',
+        [de_email, 'match', `💞 Tu as un match avec ${autre.pseudo} !`]
+      );
+      await db.promise().query(
+        'INSERT INTO notifications (email, type, contenu) VALUES (?, ?, ?)',
+        [vers_email, 'match', `💞 Tu as un match avec ${moi.pseudo} !`]
+      );
+    }
+
+    res.json({ like: true, match: isMatch });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
@@ -311,6 +331,33 @@ app.get('/api/bloques', authenticateToken, async (req, res) => {
       [req.user.email]
     );
     res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+// Récupérer ses notifications
+app.get('/api/notifications', authenticateToken, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT * FROM notifications WHERE email = ? ORDER BY created_at DESC LIMIT 20',
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Marquer les notifications comme lues
+app.put('/api/notifications/lues', authenticateToken, async (req, res) => {
+  try {
+    await db.promise().query(
+      'UPDATE notifications SET lu = true WHERE email = ?',
+      [req.user.email]
+    );
+    res.json({ message: 'Notifications lues.' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
