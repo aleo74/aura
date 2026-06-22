@@ -1,5 +1,5 @@
 // ============================================================
-//  AURA — server.js  (avec vérification email)
+//  AURA — server.js  (vérification email désactivée pour l'instant)
 // ============================================================
 const express  = require('express');
 const mysql    = require('mysql2');
@@ -8,12 +8,9 @@ const bcrypt   = require('bcryptjs');
 const cors     = require('cors');
 const dotenv   = require('dotenv');
 const crypto   = require('crypto');
-const { Resend } = require('resend');
 dotenv.config();
 
-const app    = express();
-const resend = new Resend(process.env.RESEND_API_KEY);
-
+const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
@@ -58,59 +55,14 @@ app.post('/api/inscription', async (req, res) => {
 
     await db.promise().query(
       `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, token_verification, verifie)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, false)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, true)`,
       [pseudo, email, hash, naissance, ville, sexe, recherche, token]
     );
 
-    // Envoyer l'email de vérification
-    const lienVerification = `https://aura-production-aa51.up.railway.app/api/verifier-email?token=${token}`;
-    await resend.emails.send({
-      from: 'Aura <onboarding@resend.dev>',
-      to:   email,
-      subject: '✨ Confirme ton compte Aura',
-      html: `
-        <div style="font-family:Arial,sans-serif;max-width:500px;margin:auto;background:#0d0d0d;color:#fff;padding:40px;border-radius:16px;">
-          <h1 style="color:#e8457a;font-size:28px;">Bienvenue sur Aura, ${pseudo} !</h1>
-          <p style="color:#aaa;margin:20px 0;">Clique sur le bouton ci-dessous pour confirmer ton adresse email et accéder à ton compte.</p>
-          <a href="${lienVerification}" style="display:inline-block;background:#e8457a;color:#fff;padding:14px 32px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:16px;">Confirmer mon compte</a>
-          <p style="color:#555;margin-top:30px;font-size:12px;">Si tu n'as pas créé de compte sur Aura, ignore cet email.</p>
-        </div>
-      `,
-    });
-
-    res.status(201).json({ message: 'Inscription réussie. Vérifie ton email !' });
+    res.status(201).json({ message: 'Inscription réussie !' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
-  }
-});
-
-// Vérification email
-app.get('/api/verifier-email', async (req, res) => {
-  const { token } = req.query;
-  try {
-    const [rows] = await db.promise().query(
-      'SELECT id FROM utilisateurs WHERE token_verification = ?', [token]
-    );
-    if (rows.length === 0) return res.status(400).send('Lien invalide ou expiré.');
-
-    await db.promise().query(
-      'UPDATE utilisateurs SET verifie = true, token_verification = NULL WHERE token_verification = ?',
-      [token]
-    );
-
-    res.send(`
-      <html><body style="font-family:Arial;background:#0d0d0d;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;">
-        <div style="text-align:center;">
-          <h1 style="color:#e8457a;">✅ Email confirmé !</h1>
-          <p>Ton compte Aura est activé.</p>
-          <a href="https://aura-rencontres.netlify.app/connexion.html" style="display:inline-block;margin-top:20px;background:#e8457a;color:#fff;padding:12px 28px;border-radius:10px;text-decoration:none;font-weight:bold;">Se connecter</a>
-        </div>
-      </body></html>
-    `);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send('Erreur serveur.');
   }
 });
 
@@ -126,8 +78,6 @@ app.post('/api/connexion', async (req, res) => {
     const user = rows[0];
     const ok   = await bcrypt.compare(motdepasse, user.motdepasse);
     if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
-
-    if (!user.verifie) return res.status(403).json({ error: 'Vérifie ton email avant de te connecter.' });
 
     const token = jwt.sign(
       { id: user.id, email: user.email },
