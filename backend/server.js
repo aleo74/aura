@@ -268,6 +268,54 @@ app.post('/api/signalement', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
+// Bloquer un utilisateur
+app.post('/api/bloquer', authenticateToken, async (req, res) => {
+  const { vers_email } = req.body;
+  const de_email = req.user.email;
+  try {
+    await db.promise().query(
+      'INSERT IGNORE INTO blocages (de_email, vers_email) VALUES (?, ?)',
+      [de_email, vers_email]
+    );
+    res.json({ message: 'Utilisateur bloqué.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Débloquer un utilisateur
+app.post('/api/debloquer', authenticateToken, async (req, res) => {
+  const { vers_email } = req.body;
+  const de_email = req.user.email;
+  try {
+    await db.promise().query(
+      'DELETE FROM blocages WHERE de_email = ? AND vers_email = ?',
+      [de_email, vers_email]
+    );
+    res.json({ message: 'Utilisateur débloqué.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Voir ses bloqués
+app.get('/api/bloques', authenticateToken, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT u.id, u.pseudo, u.photo, u.ville
+       FROM blocages b
+       JOIN utilisateurs u ON u.email = b.vers_email
+       WHERE b.de_email = ?`,
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
 
 // ─── ROUTES ADMIN ────────────────────────────────────────────
 
