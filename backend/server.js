@@ -9,24 +9,7 @@ const cors     = require('cors');
 const dotenv   = require('dotenv');
 const crypto   = require('crypto');
 dotenv.config();
-// ─── Filtre de mots interdits ────────────────────────────────
-const MOTS_INTERDITS = [
-  // Insultes homophobes
-  'pédé', 'tapette', 'fiotte', 'gouine', 'travelo',
-  // Insultes racistes
-  'nègre', 'negro', 'nigg', 'bougnoule', 'raton', 'youpin', 'feuj', 'chinetoque',
-  // Insultes sexistes
-  'salope', 'pute', 'chienne', 'connasse',
-  // Terrorisme
-  'jihad', 'daesh', 'attentat', 'bombe', 'terroriste', 'allah akbar',
-  // Harcèlement
-  'suicide', 'tue-toi', 'crève', 'mort', 'je vais te tuer',
-];
 
-function contientMotInterdit(texte) {
-  const texteLower = texte.toLowerCase();
-  return MOTS_INTERDITS.some(mot => texteLower.includes(mot));
-}
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -34,13 +17,30 @@ app.use(express.json({ limit: '10mb' }));
 // ─── Connexion MySQL ─────────────────────────────────────────
 const db = mysql.createPool({
   host:     process.env.DB_HOST,
-  port:     3306,
+  port:     process.env.DB_PORT || 3306,
   user:     process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
 });
+
+// ─── Filtre mots interdits ───────────────────────────────────
+const MOTS_INTERDITS = [
+  "pédé", "tapette", "fiotte", "gouine", "travelo",
+  "nègre", "negro", "nigg", "bougnoule", "raton", "youpin", "feuj", "chinetoque", "nazi",
+  "salope", "pute", "chienne", "connasse", "poufiasse",
+  "connard", "abruti", "idiot", "attardé", "débile", "crétin",
+  "jihad", "daesh", "attentat", "terroriste",
+  "tue-toi", "crève", "je vais te tuer",
+];
+
+function contientMotInterdit(texte) {
+  const normalized = texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return MOTS_INTERDITS.some(mot =>
+    normalized.includes(mot.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+  );
+}
 
 // ─── Middleware JWT ──────────────────────────────────────────
 function authenticateToken(req, res, next) {
@@ -66,34 +66,23 @@ function authenticateAdmin(req, res, next) {
 
 // ─── ROUTES PUBLIQUES ────────────────────────────────────────
 
-// Login admin
 app.post('/api/admin/login', (req, res) => {
   const { password } = req.body;
-  if (password !== 'Aura@Admin2024!') {
-    return res.status(401).json({ error: 'Mot de passe incorrect.' });
-  }
+  if (password !== 'Aura@Admin2024!') return res.status(401).json({ error: 'Mot de passe incorrect.' });
   const token = jwt.sign({ admin: true }, process.env.JWT_SECRET, { expiresIn: '8h' });
   res.json({ token });
 });
 
-// Inscription
 app.post('/api/inscription', async (req, res) => {
   const { pseudo, email, motdepasse, naissance, ville, sexe, recherche } = req.body;
-  if (!email || !motdepasse || !pseudo) {
-    return res.status(400).json({ error: 'Pseudo, email et mot de passe requis.' });
-  }
+  if (!email || !motdepasse || !pseudo) return res.status(400).json({ error: 'Pseudo, email et mot de passe requis.' });
   try {
-    const [rows] = await db.promise().query(
-      'SELECT id FROM utilisateurs WHERE email = ?', [email]
-    );
+    const [rows] = await db.promise().query('SELECT id FROM utilisateurs WHERE email = ?', [email]);
     if (rows.length > 0) return res.status(409).json({ error: 'Email déjà utilisé.' });
-
     const hash  = await bcrypt.hash(motdepasse, 12);
     const token = crypto.randomBytes(32).toString('hex');
-
     await db.promise().query(
-      `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, token_verification, verifie)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, true)`,
+      `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, token_verification, verifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, true)`,
       [pseudo, email, hash, naissance, ville, sexe, recherche, token]
     );
     res.status(201).json({ message: 'Inscription réussie !' });
@@ -103,24 +92,15 @@ app.post('/api/inscription', async (req, res) => {
   }
 });
 
-// Connexion
 app.post('/api/connexion', async (req, res) => {
   const { email, motdepasse } = req.body;
   try {
-    const [rows] = await db.promise().query(
-      'SELECT * FROM utilisateurs WHERE email = ?', [email]
-    );
+    const [rows] = await db.promise().query('SELECT * FROM utilisateurs WHERE email = ?', [email]);
     if (rows.length === 0) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
-
     const user = rows[0];
     const ok   = await bcrypt.compare(motdepasse, user.motdepasse);
     if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
-
-    const token = jwt.sign(
-      { id: user.id, email: user.email },
-      process.env.JWT_SECRET,
-      { expiresIn: '7d' }
-    );
+    const token = jwt.sign({ id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '7d' });
     const { motdepasse: _, ...userSafe } = user;
     res.json({ token, user: userSafe });
   } catch (err) {
@@ -134,9 +114,7 @@ app.post('/api/connexion', async (req, res) => {
 app.get('/api/users', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT id, pseudo, ville, sexe, recherche, profession,
-              interets, description, photo, photos, taille, naissance
-       FROM utilisateurs WHERE email != ?`,
+      `SELECT id, pseudo, ville, sexe, recherche, profession, interets, description, photo, photos, taille, naissance FROM utilisateurs WHERE email != ?`,
       [req.user.email]
     );
     res.json(rows);
@@ -166,34 +144,17 @@ app.post('/api/like', authenticateToken, async (req, res) => {
   const { vers_email } = req.body;
   const de_email = req.user.email;
   try {
-    await db.promise().query(
-      'INSERT IGNORE INTO likes (de_email, vers_email) VALUES (?, ?)',
-      [de_email, vers_email]
-    );
-
-    // Vérifier si c'est un match
+    await db.promise().query('INSERT IGNORE INTO likes (de_email, vers_email) VALUES (?, ?)', [de_email, vers_email]);
     const [rows] = await db.promise().query(
-      'SELECT id FROM likes WHERE de_email = ? AND vers_email = ?',
-      [vers_email, de_email]
+      'SELECT id FROM likes WHERE de_email = ? AND vers_email = ?', [vers_email, de_email]
     );
     const isMatch = rows.length > 0;
-
     if (isMatch) {
-      // Récupérer les pseudos
-      const [[moi]]  = await db.promise().query('SELECT pseudo FROM utilisateurs WHERE email = ?', [de_email]);
+      const [[moi]]   = await db.promise().query('SELECT pseudo FROM utilisateurs WHERE email = ?', [de_email]);
       const [[autre]] = await db.promise().query('SELECT pseudo FROM utilisateurs WHERE email = ?', [vers_email]);
-
-      // Notifier les deux
-      await db.promise().query(
-        'INSERT INTO notifications (email, type, contenu) VALUES (?, ?, ?)',
-        [de_email, 'match', `💞 Tu as un match avec ${autre.pseudo} !`]
-      );
-      await db.promise().query(
-        'INSERT INTO notifications (email, type, contenu) VALUES (?, ?, ?)',
-        [vers_email, 'match', `💞 Tu as un match avec ${moi.pseudo} !`]
-      );
+      await db.promise().query('INSERT INTO notifications (email, type, contenu) VALUES (?, ?, ?)', [de_email, 'match', `💞 Tu as un match avec ${autre.pseudo} !`]);
+      await db.promise().query('INSERT INTO notifications (email, type, contenu) VALUES (?, ?, ?)', [vers_email, 'match', `💞 Tu as un match avec ${moi.pseudo} !`]);
     }
-
     res.json({ like: true, match: isMatch });
   } catch (err) {
     console.error(err);
@@ -219,35 +180,21 @@ app.post('/api/message', authenticateToken, async (req, res) => {
   const from_email = req.user.email;
   if (!to_email || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
   if (contientMotInterdit(texte)) {
-  return res.status(400).json({ 
-    error: 'Votre message contient des termes inappropriés et ne peut pas être envoyé.',
-    interdit: true
-  });
-}
+    return res.status(400).json({ error: 'Votre message contient des termes inappropriés.', interdit: true });
+  }
   try {
-    const [userRows] = await db.promise().query(
-      'SELECT premium FROM utilisateurs WHERE email = ?', [from_email]
-    );
+    const [userRows] = await db.promise().query('SELECT premium FROM utilisateurs WHERE email = ?', [from_email]);
     const isPremium = userRows[0]?.premium || false;
-
     if (!isPremium) {
       const [[{ count }]] = await db.promise().query(
-        'SELECT COUNT(*) as count FROM messages WHERE from_email = ? AND to_email = ?',
-        [from_email, to_email]
+        'SELECT COUNT(*) as count FROM messages WHERE from_email = ? AND to_email = ?', [from_email, to_email]
       );
       if (count >= 3) {
-        return res.status(403).json({ 
-          error: 'Limite atteinte. Passe à la formule Connexion pour envoyer des messages illimités !',
-          limite: true
-        });
+        return res.status(403).json({ error: 'Limite atteinte. Passe à la formule Connexion pour envoyer des messages illimités !', limite: true });
       }
     }
-
     const temps = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    await db.promise().query(
-      'INSERT INTO messages (from_email, to_email, texte, temps) VALUES (?, ?, ?, ?)',
-      [from_email, to_email, texte, temps]
-    );
+    await db.promise().query('INSERT INTO messages (from_email, to_email, texte, temps) VALUES (?, ?, ?, ?)', [from_email, to_email, texte, temps]);
     res.status(201).json({ message: 'Message envoyé.' });
   } catch (err) {
     console.error(err);
@@ -274,29 +221,20 @@ app.post('/api/signalement', authenticateToken, async (req, res) => {
   const { vers_email, raison } = req.body;
   const de_email = req.user.email;
   try {
-    await db.promise().query(
-      'INSERT INTO signalements (de_email, vers_email, raison) VALUES (?, ?, ?)',
-      [de_email, vers_email, raison]
-    );
-    await db.promise().query(
-      'UPDATE utilisateurs SET signalements = signalements + 1 WHERE email = ?',
-      [vers_email]
-    );
+    await db.promise().query('INSERT INTO signalements (de_email, vers_email, raison) VALUES (?, ?, ?)', [de_email, vers_email, raison]);
+    await db.promise().query('UPDATE utilisateurs SET signalements = signalements + 1 WHERE email = ?', [vers_email]);
     res.json({ message: 'Signalement envoyé.' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
-// Bloquer un utilisateur
+
 app.post('/api/bloquer', authenticateToken, async (req, res) => {
   const { vers_email } = req.body;
   const de_email = req.user.email;
   try {
-    await db.promise().query(
-      'INSERT IGNORE INTO blocages (de_email, vers_email) VALUES (?, ?)',
-      [de_email, vers_email]
-    );
+    await db.promise().query('INSERT IGNORE INTO blocages (de_email, vers_email) VALUES (?, ?)', [de_email, vers_email]);
     res.json({ message: 'Utilisateur bloqué.' });
   } catch (err) {
     console.error(err);
@@ -304,15 +242,11 @@ app.post('/api/bloquer', authenticateToken, async (req, res) => {
   }
 });
 
-// Débloquer un utilisateur
 app.post('/api/debloquer', authenticateToken, async (req, res) => {
   const { vers_email } = req.body;
   const de_email = req.user.email;
   try {
-    await db.promise().query(
-      'DELETE FROM blocages WHERE de_email = ? AND vers_email = ?',
-      [de_email, vers_email]
-    );
+    await db.promise().query('DELETE FROM blocages WHERE de_email = ? AND vers_email = ?', [de_email, vers_email]);
     res.json({ message: 'Utilisateur débloqué.' });
   } catch (err) {
     console.error(err);
@@ -320,14 +254,10 @@ app.post('/api/debloquer', authenticateToken, async (req, res) => {
   }
 });
 
-// Voir ses bloqués
 app.get('/api/bloques', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT u.id, u.pseudo, u.photo, u.ville
-       FROM blocages b
-       JOIN utilisateurs u ON u.email = b.vers_email
-       WHERE b.de_email = ?`,
+      `SELECT u.id, u.pseudo, u.photo, u.ville FROM blocages b JOIN utilisateurs u ON u.email = b.vers_email WHERE b.de_email = ?`,
       [req.user.email]
     );
     res.json(rows);
@@ -336,7 +266,7 @@ app.get('/api/bloques', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
-// Récupérer ses notifications
+
 app.get('/api/notifications', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
@@ -350,13 +280,9 @@ app.get('/api/notifications', authenticateToken, async (req, res) => {
   }
 });
 
-// Marquer les notifications comme lues
 app.put('/api/notifications/lues', authenticateToken, async (req, res) => {
   try {
-    await db.promise().query(
-      'UPDATE notifications SET lu = true WHERE email = ?',
-      [req.user.email]
-    );
+    await db.promise().query('UPDATE notifications SET lu = true WHERE email = ?', [req.user.email]);
     res.json({ message: 'Notifications lues.' });
   } catch (err) {
     console.error(err);
@@ -366,7 +292,6 @@ app.put('/api/notifications/lues', authenticateToken, async (req, res) => {
 
 // ─── ROUTES ADMIN ────────────────────────────────────────────
 
-// Stats globales
 app.get('/api/admin/stats', authenticateAdmin, async (req, res) => {
   try {
     const [[{ utilisateurs }]] = await db.promise().query('SELECT COUNT(*) as utilisateurs FROM utilisateurs');
@@ -380,7 +305,6 @@ app.get('/api/admin/stats', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Liste utilisateurs
 app.get('/api/admin/utilisateurs', authenticateAdmin, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
@@ -393,12 +317,9 @@ app.get('/api/admin/utilisateurs', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Liste messages
 app.get('/api/admin/messages', authenticateAdmin, async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
-      'SELECT * FROM messages ORDER BY created_at DESC LIMIT 100'
-    );
+    const [rows] = await db.promise().query('SELECT * FROM messages ORDER BY created_at DESC LIMIT 100');
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -406,12 +327,9 @@ app.get('/api/admin/messages', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Liste likes
 app.get('/api/admin/likes', authenticateAdmin, async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
-      'SELECT * FROM likes ORDER BY created_at DESC LIMIT 100'
-    );
+    const [rows] = await db.promise().query('SELECT * FROM likes ORDER BY created_at DESC LIMIT 100');
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -419,12 +337,9 @@ app.get('/api/admin/likes', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Liste signalements
 app.get('/api/admin/signalements', authenticateAdmin, async (req, res) => {
   try {
-    const [rows] = await db.promise().query(
-      'SELECT * FROM signalements ORDER BY created_at DESC'
-    );
+    const [rows] = await db.promise().query('SELECT * FROM signalements ORDER BY created_at DESC');
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -432,7 +347,6 @@ app.get('/api/admin/signalements', authenticateAdmin, async (req, res) => {
   }
 });
 
-// Supprimer un utilisateur
 app.delete('/api/admin/utilisateur/:id', authenticateAdmin, async (req, res) => {
   const { id } = req.params;
   try {
