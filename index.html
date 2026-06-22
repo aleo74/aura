@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura — Rencontres vraies</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; overflow-x: hidden; }
+        .glow { position: fixed; width: 500px; height: 500px; border-radius: 50%; background: #e8457a18; top: -150px; right: -100px; pointer-events: none; z-index: 0; }
+        .glow2 { position: fixed; width: 300px; height: 300px; border-radius: 50%; background: #e8457a0d; bottom: 0; left: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 2; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; letter-spacing: -0.5px; text-decoration: none; }
+        .nav-links { display: flex; gap: 2rem; font-size: 13px; }
+        .nav-links a { color: #666; text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .hero { text-align: center; padding: 5rem 2rem 3rem; position: relative; z-index: 2; }
+        .badge { display: inline-block; background: #e8457a18; border: 0.5px solid #e8457a55; color: #e8457a; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 16px; border-radius: 100px; margin-bottom: 1.5rem; }
+        h1 { font-family: 'Syne', sans-serif; font-size: 48px; font-weight: 700; line-height: 1.1; letter-spacing: -2px; margin-bottom: 1rem; }
+        h1 em { color: #e8457a; font-style: normal; }
+        .sub { font-size: 15px; color: #666; font-weight: 300; max-width: 400px; margin: 0 auto 3rem; line-height: 1.8; }
+        .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; margin: 0 auto 4rem; }
+        .card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 1.5rem; text-align: left; text-decoration: none; color: #fff; display: block; transition: border-color 0.2s, background 0.2s, transform 0.2s; }
+        .card:hover { border-color: #e8457a55; background: #1a1118; transform: translateY(-2px); }
+        .card-icon { font-size: 24px; margin-bottom: 10px; }
+        .card h3 { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+        .card p { font-size: 12px; color: #555; line-height: 1.5; }
+        .card-primary { border-color: #e8457a44; background: #1a0d12; }
+        .card-primary h3 { color: #e8457a; }
+        .stats { display: flex; justify-content: center; gap: 3rem; padding: 2rem; border-top: 0.5px solid #ffffff08; border-bottom: 0.5px solid #ffffff08; position: relative; z-index: 2; }
+        .stat-num { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; color: #e8457a; }
+        .stat-label { font-size: 11px; color: #444; margin-top: 3px; letter-spacing: 0.5px; }
+        .stat { text-align: center; }
+        .features { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 2rem; position: relative; z-index: 2; }
+        .pill { display: flex; align-items: center; gap: 6px; background: #161616; border: 0.5px solid #ffffff10; border-radius: 100px; padding: 8px 16px; font-size: 12px; color: #666; }
+        .pill span { color: #e8457a; }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <div class="glow2"></div>
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <div class="nav-links">
+            <a href="#">Concept</a>
+            <a href="#">Sécurité</a>
+            <a href="#">Tarifs</a>
+        </div>
+    </nav>
+    <section class="hero">
+        <div class="badge">Sans faux comptes. Vraies rencontres.</div>
+        <h1>Trouve ton<br><em>Aura.</em></h1>
+        <p class="sub">Un espace épuré, honnête et moderne pour trouver quelqu'un qui te correspond vraiment.</p>
+        <div class="cards">
+            <a href="inscription.html" class="card card-primary">
+                <div class="card-icon">🙋</div>
+                <h3>Créer mon profil</h3>
+                <p>Rejoins la communauté en 2 minutes</p>
+            </a>
+            <a href="connexion.html" class="card">
+                <div class="card-icon">🔑</div>
+                <h3>Se connecter</h3>
+                <p>Retrouve tes connexions</p>
+            </a>
+        </div>
+    </section>
+    <div class="stats">
+        <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Vrais profils</div></div>
+        <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Connexions possibles</div></div>
+        <div class="stat"><div class="stat-num">0</div><div class="stat-label">Faux comptes tolérés</div></div>
+    </div>
+    <div class="features">
+        <div class="pill"><span>❤️</span> Swipe intuitif</div>
+        <div class="pill"><span>💬</span> Chat en temps réel</div>
+        <div class="pill"><span>🛡️</span> Profils vérifiés</div>
+        <div class="pill"><span>🔒</span> Données privées</div>
+    </div>
+    <script src="JS/api.js"></script>
+<script src="JS/Storage.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Chat.js"></script>
+    ...
+
+    <footer style="
+        text-align: center;
+        padding: 1.5rem;
+        border-top: 0.5px solid #ffffff08;
+        font-size: 12px;
+        color: #333;
+        position: relative;
+        z-index: 2;
+    ">
+        © 2025 Aura — 
+        <a href="mentions-legales.html" style="color:#555;text-decoration:none;">Mentions légales</a> · 
+        <a href="confidentialite.html" style="color:#555;text-decoration:none;">Confidentialité</a> · 
+        <a href="mailto:perd852@gmail.com" style="color:#555;text-decoration:none;">Contact</a>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Likes — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 100; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { font-size: 13px; color: #666; text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .nav-links a.active { color: #e8457a; }
+        .nav-profil { position: relative; }
+        .nav-profil-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ffffff15; background: #161616; transition: all 0.2s; }
+        .nav-profil-btn:hover { color: #fff; border-color: #e8457a44; }
+        .nav-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; overflow: hidden; min-width: 200px; display: none; z-index: 999; }
+        .nav-dropdown.open { display: block; }
+        .nav-dropdown a, .nav-dropdown button { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; color: #888; text-decoration: none; border: none; background: none; width: 100%; text-align: left; cursor: pointer; border-bottom: 0.5px solid #ffffff08; transition: background 0.15s, color 0.15s; font-family: Inter, sans-serif; }
+        .nav-dropdown a:hover, .nav-dropdown button:hover { background: #1e1e1e; color: #fff; }
+        .nav-dropdown .danger { color: #ff6b6b; }
+        .nav-dropdown .danger:hover { background: #1a0d0d; color: #ff4444; }
+        .page { max-width: 700px; margin: 2.5rem auto; padding: 0 1.5rem; position: relative; z-index: 2; }
+        .page-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
+        .page-title em { color: #e8457a; font-style: normal; }
+        .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; }
+        .section-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 0.5px solid #ffffff10; }
+        .likes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 2.5rem; }
+        .like-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
+        .like-card:hover { border-color: #e8457a44; transform: translateY(-2px); }
+        .like-photo { width: 100%; height: 140px; background: linear-gradient(135deg, #1a0d12, #2a1520); display: flex; align-items: center; justify-content: center; font-size: 40px; overflow: hidden; }
+        .like-photo img { width: 100%; height: 100%; object-fit: cover; }
+        .like-body { padding: 10px 12px; }
+        .like-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+        .like-ville { font-size: 11px; color: #555; }
+        .empty-section { text-align: center; padding: 2rem; background: #161616; border: 0.5px solid #ffffff10; border-radius: 14px; margin-bottom: 2rem; }
+        .empty-section p { font-size: 13px; color: #444; }
+        .empty-section a { color: #e8457a; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <div class="nav-links">
+            <a href="decouverte.html">Découvrir</a>
+            <a href="matchs.html">Matchs</a>
+            <a href="messages.html">Messages</a>
+            <a href="likes.html" class="active">Likes</a>
+            <div class="nav-profil">
+                <div class="nav-profil-btn" id="navProfilBtn">👤 <span id="navPseudo">Profil</span> ▾</div>
+                <div class="nav-dropdown" id="navDropdown">
+                    <a href="profil.html">👤 Mon profil</a>
+                    <a href="modifier-profil.html">✏️ Modifier mon profil</a>
+                    <a href="likes.html" style="color:#e8457a;">❤️ Mes likes</a>
+                    <a href="matchs.html">💞 Mes matchs</a>
+                    <a href="messages.html">💬 Mes messages</a>
+                    <a href="parametres.html">⚙️ Paramètres</a>
+                    <button class="danger" onclick="deconnexion()">🚪 Déconnexion</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div class="page">
+        <h1 class="page-title">Mes <em>likes</em> ❤️</h1>
+        <p class="page-sub">Les profils que tu as aimés et ceux qui t'ont aimé.</p>
+        <div class="section-title">❤️ Profils que j'ai aimés</div>
+        <div class="likes-grid" id="likesEnvoyes"></div>
+        <div class="section-title">💘 Profils qui m'ont aimé</div>
+        <div class="likes-grid" id="likesRecus"></div>
+    </div>
+    <script src="JS/api.js"></script>
+    <script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Auth.js"></script>
+    <script src="JS/Chat.js"></script>
+    <script>
+        let me = getUser();
+        if (!me) window.location.href = "connexion.html";
+
+        document.getElementById("navPseudo").textContent = me.pseudo;
+        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("navDropdown").classList.toggle("open");
+        });
+        document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+
+        function makeCard(contact) {
+            let card = document.createElement("div");
+            card.className = "like-card";
+            card.innerHTML = `
+                <div class="like-photo">${contact.photo ? `<img src="${contact.photo}">` : "👤"}</div>
+                <div class="like-body">
+                    <div class="like-name">${contact.pseudo}</div>
+                    <div class="like-ville">📍 ${contact.ville || "?"}</div>
+                </div>
+            `;
+            card.addEventListener("click", () => {
+                window.location.href = `profil-public.html?email=${encodeURIComponent(contact.email)}`;
+            });
+            return card;
+        }
+
+        async function chargerLikes() {
+            let likes = await getLikesAsync();
+            let users = await getUsersAsync();
+
+            // Likes envoyés
+            let envoyes = likes.filter(l => l.de === me.email);
+            let zoneEnvoyes = document.getElementById("likesEnvoyes");
+            if (envoyes.length === 0) {
+                zoneEnvoyes.innerHTML = `<div class="empty-section"><p>Tu n'as pas encore liké de profil. <a href="decouverte.html">Découvrir des profils</a></p></div>`;
+            } else {
+                envoyes.forEach(l => {
+                    let contact = users.find(u => u.email === l.vers);
+                    if (contact) zoneEnvoyes.appendChild(makeCard(contact));
+                });
+            }
+
+            // Likes reçus
+            let recus = likes.filter(l => l.vers === me.email);
+            let zoneRecus = document.getElementById("likesRecus");
+            if (recus.length === 0) {
+                zoneRecus.innerHTML = `<div class="empty-section"><p>Personne ne t'a encore liké. Continue à swiper !</p></div>`;
+            } else {
+                recus.forEach(l => {
+                    let contact = users.find(u => u.email === l.de);
+                    if (contact) zoneRecus.appendChild(makeCard(contact));
+                });
+            }
+        }
+
+        chargerLikes();
+    </script>
+</body>
+</html>

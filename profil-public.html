@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 100; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { font-size: 13px; color: #666; text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .nav-profil { position: relative; }
+        .nav-profil-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ffffff15; background: #161616; transition: all 0.2s; }
+        .nav-profil-btn:hover { color: #fff; border-color: #e8457a44; }
+        .nav-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; overflow: hidden; min-width: 200px; display: none; z-index: 999; }
+        .nav-dropdown.open { display: block; }
+        .nav-dropdown a, .nav-dropdown button { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; color: #888; text-decoration: none; border: none; background: none; width: 100%; text-align: left; cursor: pointer; border-bottom: 0.5px solid #ffffff08; transition: background 0.15s, color 0.15s; font-family: Inter, sans-serif; }
+        .nav-dropdown a:hover, .nav-dropdown button:hover { background: #1e1e1e; color: #fff; }
+        .nav-dropdown .danger { color: #ff6b6b; }
+        .nav-dropdown .danger:hover { background: #1a0d0d; color: #ff4444; }
+        .page { max-width: 500px; margin: 2.5rem auto; padding: 0 1.5rem; position: relative; z-index: 2; }
+        .profile-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 20px; overflow: hidden; margin-bottom: 16px; }
+        .profile-cover { height: 120px; background: linear-gradient(135deg, #e8457a22, #1a0d12); border-bottom: 0.5px solid #ffffff10; position: relative; }
+        .back-btn { position: absolute; top: 12px; left: 12px; background: #00000066; border: none; color: #fff; border-radius: 100px; padding: 6px 14px; font-size: 12px; cursor: pointer; font-family: Inter, sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+        .back-btn:hover { background: #000000aa; }
+        .profile-body { padding: 0 1.5rem 1.5rem; }
+        .profile-photo-wrap { margin-top: -40px; margin-bottom: 1rem; }
+        .profile-photo { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #0d0d0d; object-fit: cover; background: #222; display: block; }
+        .profile-name { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+        .profile-meta { font-size: 13px; color: #555; margin-bottom: 1rem; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .profile-desc { font-size: 14px; color: #888; line-height: 1.7; margin-bottom: 1.2rem; font-style: italic; }
+        .profile-recherche { display: inline-block; background: #e8457a18; border: 0.5px solid #e8457a44; color: #e8457a; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; padding: 5px 12px; border-radius: 100px; margin-bottom: 1.2rem; }
+        .interets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+        .interet-badge { background: #1e1e1e; border: 0.5px solid #ffffff15; border-radius: 100px; padding: 5px 12px; font-size: 12px; color: #888; }
+        .galerie { margin-bottom: 1.5rem; }
+        .galerie-title { font-size: 11px; color: #444; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+        .galerie-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .galerie-photo { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #222; border: 0.5px solid #ffffff10; cursor: pointer; transition: opacity 0.2s; }
+        .galerie-photo:hover { opacity: 0.8; }
+        .lightbox { position: fixed; inset: 0; background: #000000cc; z-index: 99999; display: flex; align-items: center; justify-content: center; }
+        .lightbox img { max-width: 90%; max-height: 90%; border-radius: 10px; object-fit: contain; }
+        .lightbox-close { position: absolute; top: 20px; right: 20px; color: #fff; font-size: 24px; cursor: pointer; background: none; border: none; }
+        .action-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .btn-like { background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: background 0.2s; text-align: center; }
+        .btn-like:hover { background: #d63d6e; }
+        .btn-nope { background: transparent; color: #666; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px; font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; transition: all 0.2s; text-align: center; }
+        .btn-nope:hover { border-color: #ffffff40; color: #fff; }
+        .btn-msg { background: transparent; color: #fff; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px; font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; transition: border-color 0.2s, color 0.2s; text-align: center; }
+        .btn-msg:hover { border-color: #e8457a55; color: #e8457a; }
+        .btn-signal { background: transparent; color: #444; border: 0.5px solid #ffffff10; border-radius: 10px; padding: 12px; font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; transition: color 0.2s; text-align: center; }
+        .btn-signal:hover { color: #ff6b6b; }
+        .liked-badge { display: inline-flex; align-items: center; gap: 6px; background: #e8457a18; border: 0.5px solid #e8457a44; color: #e8457a; font-size: 12px; padding: 8px 16px; border-radius: 100px; margin-bottom: 10px; }
+        .not-found { text-align: center; padding: 4rem 2rem; }
+        .not-found h2 { font-family: 'Syne', sans-serif; font-size: 22px; margin-bottom: 0.5rem; color: #444; }
+        .not-found p { font-size: 13px; color: #333; }
+        .toast-action { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 14px 28px; border-radius: 100px; font-family: Syne, sans-serif; font-size: 15px; font-weight: 700; z-index: 99999; white-space: nowrap; animation: slideUp 0.3s ease; }
+        .toast-like { background: #e8457a; color: #fff; box-shadow: 0 8px 30px #e8457a55; }
+        .toast-nope { background: #333; color: #fff; }
+        @keyframes slideUp { from { opacity:0; transform:translateX(-50%) translateY(20px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <div class="nav-links">
+            <a href="decouverte.html">Découvrir</a>
+            <a href="matchs.html">Matchs</a>
+            <a href="messages.html">Messages</a>
+            <a href="likes.html">Likes</a>
+            <div class="nav-profil">
+                <div class="nav-profil-btn" id="navProfilBtn">👤 <span id="navPseudo">Profil</span> ▾</div>
+                <div class="nav-dropdown" id="navDropdown">
+                    <a href="profil.html">👤 Mon profil</a>
+                    <a href="modifier-profil.html">✏️ Modifier mon profil</a>
+                    <a href="likes.html">❤️ Mes likes</a>
+                    <a href="matchs.html">💞 Mes matchs</a>
+                    <a href="messages.html">💬 Mes messages</a>
+                    <a href="parametres.html">⚙️ Paramètres</a>
+                    <button class="danger" onclick="deconnexion()">🚪 Déconnexion</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="page" id="pageContent"></div>
+
+    <script src="JS/api.js"></script>
+<script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Auth.js"></script>
+    <script src="JS/signalement.js"></script>
+    <script src="JS/Chat.js"></script>
+    <script>
+        let me = getUser();
+        if (!me) window.location.href = "connexion.html";
+
+        document.getElementById("navPseudo").textContent = me.pseudo;
+        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("navDropdown").classList.toggle("open");
+        });
+        document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+
+        let params = new URLSearchParams(window.location.search);
+        let email = params.get("email");
+        let source = params.get("source") || "decouverte";
+
+        let page = document.getElementById("pageContent");
+
+        function afficherToast(msg, type) {
+            let t = document.createElement("div");
+            t.className = `toast-action toast-${type}`;
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => {
+                t.style.opacity = "0";
+                t.style.transition = "opacity 0.3s";
+                setTimeout(() => {
+                    t.remove();
+                    history.back();
+                }, 300);
+            }, 1200);
+        }
+
+        if (!email) {
+            page.innerHTML = `<div class="not-found"><h2>Profil introuvable 😕</h2><p><a href="decouverte.html" style="color:#e8457a;">Retour à la découverte</a></p></div>`;
+        } else {
+            let users = getUsers();
+            let contact = users.find(u => u.email === email);
+
+            if (!contact) {
+                page.innerHTML = `<div class="not-found"><h2>Profil introuvable 😕</h2><p><a href="decouverte.html" style="color:#e8457a;">Retour à la découverte</a></p></div>`;
+            } else {
+                let age = contact.naissance
+                    ? new Date().getFullYear() - new Date(contact.naissance).getFullYear()
+                    : "?";
+
+                let likes = getLikes();
+                let dejaLike = likes.find(l => l.de === me.email && l.vers === email);
+                let isMatch = dejaLike && likes.find(l => l.de === email && l.vers === me.email);
+
+                let interetsHtml = contact.interets
+                    ? contact.interets.split(",").map(i => `<span class="interet-badge">${i.trim()}</span>`).join("")
+                    : "";
+
+                let galerieHtml = "";
+                if (contact.photos && contact.photos.filter(Boolean).length > 0) {
+                    let photosHtml = contact.photos.filter(Boolean).map(src =>
+                        `<img class="galerie-photo" src="${src}" onclick="ouvrirLightbox('${src}')">`
+                    ).join("");
+                    galerieHtml = `
+                        <div class="galerie">
+                            <div class="galerie-title">📸 Galerie</div>
+                            <div class="galerie-grid">${photosHtml}</div>
+                        </div>
+                    `;
+                }
+
+                // Boutons selon contexte
+                let actionsHtml = "";
+                if (source === "decouverte" && !dejaLike) {
+                    actionsHtml = `
+                        <div class="action-row">
+                            <button class="btn-like" id="btnLikePublic">❤️ Liker</button>
+                            <button class="btn-nope" id="btnNope">✕ Passer</button>
+                            <button class="btn-msg" onclick="ouvrirChat('${email}')">💬 Message</button>
+                            <button class="btn-signal" onclick="ouvrirSignalement('${email}')">⚠️</button>
+                        </div>
+                    `;
+                } else {
+                    actionsHtml = `
+                        <div class="action-row" style="grid-template-columns:1fr 1fr 1fr;">
+                            <button class="btn-like" id="btnLikePublic" ${dejaLike ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
+                                ${dejaLike ? "❤️ Liké" : "❤️ Liker"}
+                            </button>
+                            <button class="btn-msg" onclick="ouvrirChat('${email}')">💬 Message</button>
+                            <button class="btn-signal" onclick="ouvrirSignalement('${email}')">⚠️ Signaler</button>
+                        </div>
+                    `;
+                }
+
+                page.innerHTML = `
+                    <div class="profile-card">
+                        <div class="profile-cover">
+                            <a href="javascript:history.back()" class="back-btn">← Retour</a>
+                        </div>
+                        <div class="profile-body">
+                            <div class="profile-photo-wrap">
+                                <img class="profile-photo" src="${contact.photo || "https://via.placeholder.com/80"}">
+                            </div>
+                            <h1 class="profile-name">${contact.pseudo}, ${age} ans</h1>
+                            <div class="profile-meta">
+                                <span>📍 ${contact.ville || "Ville inconnue"}</span>
+                                ${contact.taille ? `<span>📏 ${contact.taille} cm</span>` : ""}
+                                ${contact.profession ? `<span>💼 ${contact.profession}</span>` : ""}
+                            </div>
+                            <p class="profile-desc">${contact.description || "Aucune description."}</p>
+                            ${contact.recherche ? `<div class="profile-recherche">🎯 Cherche : ${contact.recherche}</div>` : ""}
+                            <div class="interets">${interetsHtml}</div>
+                            ${galerieHtml}
+                            ${isMatch ? `<div class="liked-badge">💞 Vous êtes en match !</div>` : ""}
+                            ${dejaLike && !isMatch ? `<div class="liked-badge">❤️ Tu as déjà liké ce profil</div>` : ""}
+                            ${actionsHtml}
+                        </div>
+                    </div>
+                `;
+
+                // Bouton Like
+                let btnLike = document.getElementById("btnLikePublic");
+                if (btnLike && !dejaLike) {
+                    btnLike.addEventListener("click", () => {
+                        let likes = getLikes();
+                        likes.push({ de: me.email, vers: email });
+                        localStorage.setItem("likes", JSON.stringify(likes));
+                        logLike(me.email, email);
+
+                        let isMatch = likes.find(l => l.de === email && l.vers === me.email);
+
+                        if (source === "decouverte") {
+                            afficherToast(isMatch ? "💞 C'est un match !" : "❤️ Liké !", isMatch ? "like" : "like");
+                        } else {
+                            btnLike.textContent = "❤️ Liké";
+                            btnLike.disabled = true;
+                            btnLike.style.opacity = "0.5";
+                            if (isMatch) {
+                                let badge = document.createElement("div");
+                                badge.className = "liked-badge";
+                                badge.textContent = "💞 C'est un match !";
+                                btnLike.parentElement.insertAdjacentElement("beforebegin", badge);
+                            }
+                        }
+                    });
+                }
+
+                // Bouton Passer
+                let btnNope = document.getElementById("btnNope");
+                if (btnNope) {
+                    btnNope.addEventListener("click", () => {
+                        afficherToast("✕ Passé", "nope");
+                    });
+                }
+            }
+        }
+
+        function ouvrirLightbox(src) {
+            let lb = document.createElement("div");
+            lb.className = "lightbox";
+            lb.innerHTML = `
+                <button class="lightbox-close" onclick="this.parentElement.remove()">✕</button>
+                <img src="${src}">
+            `;
+            lb.addEventListener("click", e => { if (e.target === lb) lb.remove(); });
+            document.body.appendChild(lb);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>404 — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .glow { position: fixed; width: 500px; height: 500px; border-radius: 50%; background: #e8457a18; top: -150px; right: -100px; pointer-events: none; }
+        .glow2 { position: fixed; width: 300px; height: 300px; border-radius: 50%; background: #e8457a0d; bottom: 0; left: -80px; pointer-events: none; }
+        .container { position: relative; z-index: 2; padding: 2rem; }
+        .code { font-family: 'Syne', sans-serif; font-size: 120px; font-weight: 700; color: #e8457a; letter-spacing: -8px; line-height: 1; margin-bottom: 1rem; opacity: 0.15; }
+        .emoji { font-size: 64px; margin-bottom: 1.5rem; animation: float 3s ease infinite; }
+        .title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
+        .title em { color: #e8457a; font-style: normal; }
+        .sub { font-size: 14px; color: #555; margin-bottom: 2.5rem; line-height: 1.7; max-width: 320px; }
+        .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .btn-primary { background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 12px 24px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; transition: background 0.2s, transform 0.1s; }
+        .btn-primary:hover { background: #d63d6e; transform: translateY(-1px); }
+        .btn-secondary { background: transparent; color: #666; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px 24px; font-family: 'Inter', sans-serif; font-size: 14px; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+        .btn-secondary:hover { border-color: #ffffff40; color: #fff; }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <div class="glow2"></div>
+    <div class="container">
+        <div class="code">404</div>
+        <div class="emoji">💔</div>
+        <h1 class="title">Page <em>introuvable</em></h1>
+        <p class="sub">Cette page n'existe pas ou a été supprimée. Pas de panique, ton âme sœur t'attend ailleurs !</p>
+        <div class="btns">
+            <a href="index.html" class="btn-primary">🏠 Retour à l'accueil</a>
+            <a href="decouverte.html" class="btn-secondary">🔍 Découvrir</a>
+        </div>
+    </div>
+</body>
+</html>

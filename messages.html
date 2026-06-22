@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 100; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { font-size: 13px; color: #666; text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .nav-links a.active { color: #e8457a; }
+        .nav-profil { position: relative; }
+        .nav-profil-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ffffff15; background: #161616; transition: all 0.2s; }
+        .nav-profil-btn:hover { color: #fff; border-color: #e8457a44; }
+        .nav-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; overflow: hidden; min-width: 200px; display: none; z-index: 999; }
+        .nav-dropdown.open { display: block; }
+        .nav-dropdown a, .nav-dropdown button { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; color: #888; text-decoration: none; border: none; background: none; width: 100%; text-align: left; cursor: pointer; border-bottom: 0.5px solid #ffffff08; transition: background 0.15s, color 0.15s; font-family: Inter, sans-serif; }
+        .nav-dropdown a:hover, .nav-dropdown button:hover { background: #1e1e1e; color: #fff; }
+        .nav-dropdown .danger { color: #ff6b6b; }
+        .nav-dropdown .danger:hover { background: #1a0d0d; color: #ff4444; }
+        .page { max-width: 600px; margin: 2.5rem auto; padding: 0 1.5rem; position: relative; z-index: 2; }
+        .page-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
+        .page-title em { color: #e8457a; font-style: normal; }
+        .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; }
+        .conv-list { display: flex; flex-direction: column; gap: 8px; }
+        .conv-item { background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+        .conv-item:hover { border-color: #e8457a44; background: #1a1118; }
+        .conv-item.unread { border-color: #e8457a33; }
+        .conv-avatar { width: 48px; height: 48px; border-radius: 50%; background: #e8457a22; border: 0.5px solid #e8457a44; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; overflow: hidden; }
+        .conv-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .conv-info { flex: 1; min-width: 0; }
+        .conv-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 3px; color: #fff; }
+        .conv-last { font-size: 12px; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .conv-last.unread-text { color: #888; }
+        .conv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+        .conv-time { font-size: 11px; color: #333; }
+        .conv-badge { background: #e8457a; color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .empty-state { text-align: center; padding: 4rem 2rem; }
+        .empty-state h2 { font-family: 'Syne', sans-serif; font-size: 22px; margin-bottom: 0.5rem; color: #444; }
+        .empty-state p { font-size: 13px; color: #333; }
+        .empty-state a { display: inline-block; margin-top: 1.5rem; background: #e8457a; color: #fff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <div class="nav-links">
+            <a href="decouverte.html">Découvrir</a>
+            <a href="matchs.html">Matchs</a>
+            <a href="messages.html" class="active">Messages</a>
+            <a href="likes.html">Likes</a>
+            <div class="nav-profil">
+                <div class="nav-profil-btn" id="navProfilBtn">👤 <span id="navPseudo">Profil</span> ▾</div>
+                <div class="nav-dropdown" id="navDropdown">
+                    <a href="profil.html">👤 Mon profil</a>
+                    <a href="modifier-profil.html">✏️ Modifier mon profil</a>
+                    <a href="likes.html">❤️ Mes likes</a>
+                    <a href="matchs.html">💞 Mes matchs</a>
+                    <a href="messages.html" style="color:#e8457a;">💬 Mes messages</a>
+                    <a href="parametres.html">⚙️ Paramètres</a>
+                    <button class="danger" onclick="deconnexion()">🚪 Déconnexion</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div class="page">
+        <h1 class="page-title">Mes <em>messages</em> 💬</h1>
+        <p class="page-sub">Toutes tes conversations en un coup d'œil.</p>
+        <div class="conv-list" id="convList"></div>
+    </div>
+    <script src="JS/api.js"></script>
+    <script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Auth.js"></script>
+    <script src="JS/Chat.js"></script>
+    <script>
+        let me = getUser();
+        if (!me) window.location.href = "connexion.html";
+
+        document.getElementById("navPseudo").textContent = me.pseudo;
+        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("navDropdown").classList.toggle("open");
+        });
+        document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+
+        async function chargerMessages() {
+            let messages = await getChatAsync();
+            let users = await getUsersAsync();
+            let read = JSON.parse(localStorage.getItem("messages_lus")) || [];
+
+            let contacts = [];
+            messages.forEach(m => {
+                let contactEmail = m.from === me.email ? m.to : m.from;
+                if ((m.from === me.email || m.to === me.email) && !contacts.includes(contactEmail)) {
+                    contacts.push(contactEmail);
+                }
+            });
+
+            let container = document.getElementById("convList");
+
+            if (contacts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h2>Aucune conversation 😊</h2>
+                        <p>Commence par découvrir des profils et envoie un message !</p>
+                        <a href="decouverte.html">🔍 Découvrir des profils</a>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = "";
+                contacts.forEach(email => {
+                    let contact = users.find(u => u.email === email);
+                    if (!contact) return;
+
+                    let conv = messages.filter(m =>
+                        (m.from === me.email && m.to === email) ||
+                        (m.from === email && m.to === me.email)
+                    );
+
+                    let lastMsg = conv[conv.length - 1];
+                    let unreadCount = messages.filter(m =>
+                        m.from === email && m.to === me.email && !read.includes(String(m.id))
+                    ).length;
+                    let time = lastMsg && lastMsg.time ? lastMsg.time : "";
+
+                    let item = document.createElement("div");
+                    item.className = "conv-item" + (unreadCount > 0 ? " unread" : "");
+                    item.innerHTML = `
+                        <div class="conv-avatar">${contact.photo ? `<img src="${contact.photo}">` : "👤"}</div>
+                        <div class="conv-info">
+                            <div class="conv-name">${contact.pseudo}</div>
+                            <div class="conv-last ${unreadCount > 0 ? "unread-text" : ""}">
+                                ${lastMsg ? (lastMsg.from === me.email ? "Toi : " : "") + lastMsg.text : "Aucun message"}
+                            </div>
+                        </div>
+                        <div class="conv-right">
+                            <div class="conv-time">${time}</div>
+                            ${unreadCount > 0 ? `<div class="conv-badge">${unreadCount}</div>` : ""}
+                        </div>
+                    `;
+                    item.addEventListener("click", () => ouvrirChat(email));
+                    container.appendChild(item);
+                });
+            }
+        }
+
+        chargerMessages();
+    </script>
+</body>
+</html>

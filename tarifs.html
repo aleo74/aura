@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarifs — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 500px; height: 500px; border-radius: 50%; background: #e8457a18; top: -150px; right: -100px; pointer-events: none; z-index: 0; }
+        .glow2 { position: fixed; width: 300px; height: 300px; border-radius: 50%; background: #e8457a0d; bottom: 0; left: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 2; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-btns { display: flex; gap: 12px; align-items: center; }
+        .btn-outline { background: transparent; color: #666; border: 0.5px solid #ffffff20; border-radius: 8px; padding: 8px 16px; font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+        .btn-outline:hover { border-color: #ffffff40; color: #fff; }
+        .btn-rose { background: #e8457a; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; transition: background 0.2s; }
+        .btn-rose:hover { background: #d63d6e; }
+        .hero { text-align: center; padding: 4rem 1.5rem 3rem; position: relative; z-index: 2; }
+        .hero-badge { display: inline-block; background: #e8457a18; border: 0.5px solid #e8457a44; color: #e8457a; font-size: 12px; padding: 6px 16px; border-radius: 100px; margin-bottom: 1.5rem; letter-spacing: 1px; }
+        .hero h1 { font-family: 'Syne', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -2px; margin-bottom: 1rem; line-height: 1.1; }
+        .hero h1 em { color: #e8457a; font-style: normal; }
+        .hero p { font-size: 15px; color: #555; max-width: 420px; margin: 0 auto; line-height: 1.7; }
+        .plans { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem 4rem; position: relative; z-index: 2; }
+        .plans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+        .plan-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 20px; padding: 1.8rem; transition: border-color 0.2s, transform 0.2s; position: relative; }
+        .plan-card:hover { transform: translateY(-4px); }
+        .plan-card.popular { border-color: #e8457a55; }
+        .popular-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #e8457a; color: #fff; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; padding: 4px 16px; border-radius: 100px; white-space: nowrap; letter-spacing: 0.5px; }
+        .plan-icon { font-size: 32px; margin-bottom: 1rem; }
+        .plan-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 0.3rem; }
+        .plan-desc { font-size: 12px; color: #555; margin-bottom: 1.5rem; line-height: 1.5; }
+        .plan-price { margin-bottom: 1.5rem; }
+        .plan-price .amount { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 700; color: #e8457a; }
+        .plan-price .period { font-size: 13px; color: #444; }
+        .plan-price .free { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700; color: #fff; }
+        .plan-features { list-style: none; margin-bottom: 1.5rem; }
+        .plan-features li { font-size: 13px; color: #666; padding: 6px 0; border-bottom: 0.5px solid #ffffff08; display: flex; align-items: center; gap: 8px; }
+        .plan-features li:last-child { border-bottom: none; }
+        .plan-features li.ok { color: #888; }
+        .plan-features li.ok::before { content: "✓"; color: #e8457a; font-weight: 700; }
+        .plan-features li.no { color: #333; }
+        .plan-features li.no::before { content: "✕"; color: #333; }
+        .btn-plan { width: 100%; border-radius: 10px; padding: 12px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; text-align: center; text-decoration: none; display: block; border: none; }
+        .btn-plan-free { background: transparent; color: #666; border: 0.5px solid #ffffff20 !important; border: none; }
+        .btn-plan-free:hover { border-color: #ffffff40 !important; color: #fff; }
+        .btn-plan-rose { background: #e8457a; color: #fff; }
+        .btn-plan-rose:hover { background: #d63d6e; }
+        .btn-plan-dark { background: #222; color: #fff; }
+        .btn-plan-dark:hover { background: #2a2a2a; }
+        .faq { max-width: 600px; margin: 0 auto; padding: 0 1.5rem 4rem; position: relative; z-index: 2; }
+        .faq h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 2rem; letter-spacing: -0.5px; }
+        .faq h2 em { color: #e8457a; font-style: normal; }
+        .faq-item { background: #161616; border: 0.5px solid #ffffff15; border-radius: 12px; padding: 1.2rem 1.5rem; margin-bottom: 10px; cursor: pointer; transition: border-color 0.2s; }
+        .faq-item:hover { border-color: #e8457a33; }
+        .faq-question { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .faq-answer { font-size: 13px; color: #555; line-height: 1.7; margin-top: 0.8rem; display: none; }
+        .faq-item.open .faq-answer { display: block; }
+        .faq-item.open .faq-arrow { transform: rotate(180deg); }
+        .faq-arrow { transition: transform 0.2s; color: #333; }
+        .coming-soon { display: inline-block; background: #ffffff08; border: 0.5px solid #ffffff15; color: #444; font-size: 10px; padding: 2px 8px; border-radius: 100px; margin-left: 6px; vertical-align: middle; }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <div class="glow2"></div>
+
+    <nav>
+        <a href="index.html" class="logo">Aura</a>
+        <div class="nav-btns">
+            <a href="connexion.html" class="btn-outline">Se connecter</a>
+            <a href="inscription.html" class="btn-rose">S'inscrire</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="hero-badge">💳 Tarifs simples et transparents</div>
+        <h1>Trouve ton match,<br><em>gratuitement</em></h1>
+        <p>Les fonctionnalités essentielles sont gratuites pour toujours. Le premium débloquerait encore plus de possibilités.</p>
+    </div>
+
+    <div class="plans">
+        <div class="plans-grid">
+
+            <!-- Gratuit -->
+            <div class="plan-card">
+                <div class="plan-icon">🆓</div>
+                <div class="plan-name">Gratuit</div>
+                <div class="plan-desc">Pour découvrir Aura et trouver tes premiers matchs.</div>
+                <div class="plan-price">
+                    <span class="free">0€</span>
+                    <span class="period"> / toujours</span>
+                </div>
+                <ul class="plan-features">
+                    <li class="ok">Swipe illimité</li>
+                    <li class="ok">Matchs illimités</li>
+                    <li class="ok">Chat avec les matchs</li>
+                    <li class="ok">3 photos de profil</li>
+                    <li class="ok">Filtres de base</li>
+                    <li class="no">Voir qui t'a liké</li>
+                    <li class="no">Super Like</li>
+                    <li class="no">Boost de profil</li>
+                </ul>
+                <a href="inscription.html" class="btn-plan btn-plan-free" style="border: 0.5px solid #ffffff20;">Commencer gratuitement</a>
+            </div>
+
+            <!-- Aura+ -->
+            <div class="plan-card popular">
+                <div class="popular-badge">⭐ Le plus populaire</div>
+                <div class="plan-icon">💖</div>
+                <div class="plan-name">Aura+</div>
+                <div class="plan-desc">Pour maximiser tes chances de trouver la bonne personne.</div>
+                <div class="plan-price">
+                    <span class="amount">9,99€</span>
+                    <span class="period"> / mois</span>
+                </div>
+                <ul class="plan-features">
+                    <li class="ok">Tout du gratuit</li>
+                    <li class="ok">Voir qui t'a liké ❤️</li>
+                    <li class="ok">5 Super Likes / jour</li>
+                    <li class="ok">1 Boost / semaine</li>
+                    <li class="ok">Filtres avancés</li>
+                    <li class="ok">Sans publicité</li>
+                    <li class="no">Boost quotidien</li>
+                    <li class="no">Support prioritaire</li>
+                </ul>
+                <a href="inscription.html" class="btn-plan btn-plan-rose">
+                    Bientôt disponible <span class="coming-soon">soon</span>
+                </a>
+            </div>
+
+            <!-- Aura Gold -->
+            <div class="plan-card">
+                <div class="plan-icon">👑</div>
+                <div class="plan-name">Aura Gold</div>
+                <div class="plan-desc">L'expérience ultime pour les plus sérieux.</div>
+                <div class="plan-price">
+                    <span class="amount">19,99€</span>
+                    <span class="period"> / mois</span>
+                </div>
+                <ul class="plan-features">
+                    <li class="ok">Tout de Aura+</li>
+                    <li class="ok">Boost quotidien 🚀</li>
+                    <li class="ok">Super Likes illimités</li>
+                    <li class="ok">Profil mis en avant</li>
+                    <li class="ok">Support prioritaire</li>
+                    <li class="ok">Badge vérifié ✅</li>
+                    <li class="ok">Accès anticipé nouveautés</li>
+                    <li class="ok">Sans publicité</li>
+                </ul>
+                <a href="inscription.html" class="btn-plan btn-plan-dark">
+                    Bientôt disponible <span class="coming-soon">soon</span>
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="faq">
+        <h2>Questions <em>fréquentes</em></h2>
+
+        <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+                Est-ce vraiment gratuit ?
+                <span class="faq-arrow">▾</span>
+            </div>
+            <div class="faq-answer">Oui ! L'inscription et toutes les fonctionnalités de base sont 100% gratuites et le resteront. Le premium est optionnel et apporte des avantages supplémentaires.</div>
+        </div>
+
+        <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+                Quand sera disponible le premium ?
+                <span class="faq-arrow">▾</span>
+            </div>
+            <div class="faq-answer">Le premium Aura+ et Aura Gold sont en cours de développement. Tu seras notifié dès qu'ils seront disponibles !</div>
+        </div>
+
+        <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+                Puis-je annuler à tout moment ?
+                <span class="faq-arrow">▾</span>
+            </div>
+            <div class="faq-answer">Oui, tu pourras annuler ton abonnement à tout moment depuis tes paramètres, sans engagement ni frais cachés.</div>
+        </div>
+
+        <div class="faq-item" onclick="toggleFaq(this)">
+            <div class="faq-question">
+                Mes données sont-elles sécurisées ?
+                <span class="faq-arrow">▾</span>
+            </div>
+            <div class="faq-answer">Absolument ! Tes mots de passe sont hashés, tes données ne sont jamais vendues et tu peux les exporter ou les supprimer à tout moment.</div>
+        </div>
+
+    </div>
+
+    <footer style="text-align:center;padding:1.5rem;border-top:0.5px solid #ffffff08;font-size:12px;color:#333;position:relative;z-index:2;">
+        © 2025 Aura — 
+        <a href="mentions-legales.html" style="color:#555;text-decoration:none;">Mentions légales</a> · 
+        <a href="confidentialite.html" style="color:#555;text-decoration:none;">Confidentialité</a> · 
+        <a href="cgu.html" style="color:#555;text-decoration:none;">CGU</a> ·
+        <a href="mailto:perd852@gmail.com" style="color:#555;text-decoration:none;">Contact</a>
+    </footer>
+
+    <script src="JS/cookies.js"></script>
+    <script>
+        function toggleFaq(item) {
+            item.classList.toggle("open");
+        }
+    </script>
+</body>
+</html>

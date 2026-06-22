@@ -1,0 +1,490 @@
+
+/* =========================
+   🌑 BASE GLOBALE
+========================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+body {
+    background-color: #1c1c1c;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+/* =========================
+   🔝 NAVBAR
+========================= */
+
+.navbar {
+    background-color: #111;
+    height: 70px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 30px;
+
+    box-shadow: 0 0 15px hotpink;
+
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+.logo {
+    color: hotpink;
+    font-size: 28px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.navbar nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 15px;
+    font-size: 18px;
+}
+
+.navbar nav a:hover {
+    color: hotpink;
+}
+
+/* =========================
+   👤 MENU PROFIL
+========================= */
+
+.menu-profil {
+    position: relative;
+}
+
+.menu-deroulant {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 55px;
+
+    width: 220px;
+
+    background-color: #2a2a2a;
+    border-radius: 15px;
+
+    box-shadow: 0 0 15px hotpink;
+
+    opacity: 0;
+    transform: translateY(-10px);
+}
+
+.menu-deroulant.visible {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.menu-deroulant a,
+.menu-deroulant button {
+    display: block;
+    width: 100%;
+
+    padding: 15px;
+    text-align: center;
+
+    color: white;
+    text-decoration: none;
+
+    border: none;
+    background: none;
+}
+
+.menu-deroulant a:hover {
+    background-color: hotpink;
+}
+
+/* =========================
+   📦 CARTES
+========================= */
+
+.profil,
+form {
+    background-color: #2a2a2a;
+
+    width: 350px;
+    margin: 30px auto;
+
+    padding: 30px;
+
+    border-radius: 20px;
+
+    box-shadow: 0 0 20px hotpink;
+    border: 1px solid rgba(255, 105, 180, 0.2);
+}
+
+.profil:hover {
+    transform: translateY(-3px);
+}
+
+/* =========================
+   ✍️ INPUTS
+========================= */
+
+input,
+select,
+textarea {
+    width: 90%;
+    padding: 12px;
+
+    margin-top: 5px;
+
+    border: none;
+    border-radius: 10px;
+
+    font-size: 16px;
+}
+
+textarea {
+    height: 100px;
+    resize: none;
+}
+
+label {
+    color: pink;
+}
+
+/* =========================
+   🔘 BOUTONS
+========================= */
+
+button {
+    background-color: hotpink;
+    color: white;
+
+    border: none;
+    padding: 15px 25px;
+
+    margin: 10px;
+
+    border-radius: 10px;
+
+    font-size: 18px;
+    cursor: pointer;
+
+    box-shadow: 0 5px 15px rgba(255, 105, 180, 0.2);
+}
+
+button:hover {
+    background-color: deeppink;
+}
+
+button:active {
+    transform: scale(0.97);
+}
+
+/* =========================
+   💬 MESSAGES
+========================= */
+
+#messages,
+#messagesChat {
+    background-color: #1c1c1c;
+
+    border-radius: 10px;
+
+    padding: 15px;
+
+    min-height: 150px;
+    max-height: 250px;
+
+    overflow-y: auto;
+
+    text-align: left;
+}
+
+/* =========================
+   💬 CHAT POPUP
+========================= */
+
+#fenetreChat {
+    display: none;
+
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+
+    width: 350px;
+    max-width: 90%;
+
+    background-color: #2a2a2a;
+
+    padding: 20px;
+
+    border-radius: 20px 20px 0 0;
+
+    box-shadow: 0 0 25px hotpink;
+
+    z-index: 9999;
+}
+
+/* =========================
+   ✨ EDIT PROFIL PANEL
+========================= */
+
+.edit-box {
+    display: none;
+
+    margin-top: 15px;
+    padding: 15px;
+
+    border-radius: 15px;
+
+    background: #1c1c1c;
+
+    box-shadow: 0 0 20px hotpink;
+}
+
+.edit-box input,
+.edit-box select {
+    width: 95%;
+    margin: 8px 0;
+}
+
+/* =========================
+   📱 RESPONSIVE
+========================= */
+
+@media (max-width: 700px) {
+
+    .navbar {
+        flex-direction: column;
+        height: auto;
+        padding: 15px;
+    }
+
+    .navbar nav {
+        margin: 10px 0;
+    }
+
+    .profil,
+    form {
+        width: 85%;
+    }
+
+    #fenetreChat {
+        width: 90%;
+        right: 5%;
+    }
+}
+
+/* =========================
+   💬 CHAT POPUP
+========================= */
+
+.chat-popup {
+    position: fixed;
+    right: -350px;
+    top: 0;
+
+    width: 350px;
+    height: 100%;
+
+    background: #2a2a2a;
+
+    box-shadow: -5px 0 20px black;
+
+    display: flex;
+    flex-direction: column;
+
+    transition: 0.3s ease;
+    z-index: 9999;
+}
+
+.chat-popup.active {
+    right: 0;
+}
+
+/* header */
+.chat-header {
+    background: hotpink;
+    padding: 15px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* messages */
+.chat-messages {
+    flex: 1;
+    padding: 10px;
+
+    overflow-y: auto;
+    text-align: left;
+}
+
+/* input */
+.chat-input {
+    display: flex;
+    padding: 10px;
+}
+
+.chat-input input {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+}
+
+/* bouton chat */
+.chat-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+
+    border-radius: 50px;
+}
+.chat-messages div {
+    margin: 8px;
+    padding: 8px;
+    background: #1c1c1c;
+    border-radius: 10px;
+}
+/* ── Tutoriel onboarding ── */
+
+#tuto-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: tuto-fade-in 0.35s ease both;
+}
+
+#tuto-overlay.tuto-sortie {
+  animation: tuto-fade-out 0.3s ease both;
+}
+
+#tuto-boite {
+  background: #1a1a2e;
+  border: 1px solid rgba(233, 30, 140, 0.35);
+  border-radius: 24px;
+  padding: 40px 36px 32px;
+  max-width: 420px;
+  width: calc(100% - 40px);
+  text-align: center;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 40px rgba(233,30,140,0.08);
+}
+
+#tuto-boite.tuto-entree {
+  animation: tuto-boite-in 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+#tuto-emoji {
+  font-size: 3rem;
+  margin-bottom: 18px;
+  display: block;
+}
+
+#tuto-titre {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.45rem;
+  color: #ffffff;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+
+#tuto-texte {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  color: rgba(255,255,255,0.7);
+  line-height: 1.6;
+  margin: 0 0 28px;
+}
+
+#tuto-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.tuto-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  transition: all 0.3s ease;
+}
+
+.tuto-dot.actif {
+  background: #e91e8c;
+  width: 24px;
+  border-radius: 4px;
+}
+
+#tuto-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+#tuto-btn-passer {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+  color: rgba(255,255,255,0.45);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 12px 16px;
+  border-radius: 12px;
+  transition: color 0.2s;
+}
+
+#tuto-btn-passer:hover {
+  color: rgba(255,255,255,0.75);
+}
+
+#tuto-btn-suivant {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #fff;
+  background: linear-gradient(135deg, #e91e8c, #c2185b);
+  border: none;
+  cursor: pointer;
+  padding: 13px 32px;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(233,30,140,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+#tuto-btn-suivant:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 28px rgba(233,30,140,0.55);
+}
+
+@keyframes tuto-fade-in  { from { opacity: 0 } to { opacity: 1 } }
+@keyframes tuto-fade-out { from { opacity: 1 } to { opacity: 0 } }
+
+@keyframes tuto-boite-in {
+  from { opacity: 0; transform: scale(0.88) translateY(16px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);    }
+}
+
+@media (max-width: 480px) {
+  #tuto-boite { padding: 32px 24px 26px; border-radius: 20px; }
+  #tuto-emoji { font-size: 2.5rem; }
+  #tuto-titre { font-size: 1.25rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tuto-overlay, #tuto-boite { animation: none !important; }
+}

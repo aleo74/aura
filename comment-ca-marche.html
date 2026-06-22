@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comment ça marche — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 500px; height: 500px; border-radius: 50%; background: #e8457a18; top: -150px; right: -100px; pointer-events: none; z-index: 0; }
+        .glow2 { position: fixed; width: 300px; height: 300px; border-radius: 50%; background: #e8457a0d; bottom: 0; left: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 2; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-btns { display: flex; gap: 12px; align-items: center; }
+        .btn-outline { background: transparent; color: #666; border: 0.5px solid #ffffff20; border-radius: 8px; padding: 8px 16px; font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+        .btn-outline:hover { border-color: #ffffff40; color: #fff; }
+        .btn-rose { background: #e8457a; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; transition: background 0.2s; }
+        .btn-rose:hover { background: #d63d6e; }
+        .hero { text-align: center; padding: 5rem 1.5rem 3rem; position: relative; z-index: 2; }
+        .hero-badge { display: inline-block; background: #e8457a18; border: 0.5px solid #e8457a44; color: #e8457a; font-size: 12px; padding: 6px 16px; border-radius: 100px; margin-bottom: 1.5rem; letter-spacing: 1px; }
+        .hero h1 { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 700; letter-spacing: -2px; margin-bottom: 1rem; line-height: 1.1; }
+        .hero h1 em { color: #e8457a; font-style: normal; }
+        .hero p { font-size: 16px; color: #555; max-width: 480px; margin: 0 auto 2.5rem; line-height: 1.7; }
+        .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        .steps { max-width: 700px; margin: 0 auto; padding: 2rem 1.5rem 4rem; position: relative; z-index: 2; }
+        .steps-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 3rem; letter-spacing: -0.5px; }
+        .steps-title em { color: #e8457a; font-style: normal; }
+        .step-item { display: flex; gap: 1.5rem; align-items: flex-start; margin-bottom: 2rem; background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 1.5rem; transition: border-color 0.2s; }
+        .step-item:hover { border-color: #e8457a33; }
+        .step-num { width: 44px; height: 44px; border-radius: 12px; background: #e8457a18; border: 0.5px solid #e8457a44; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: #e8457a; flex-shrink: 0; }
+        .step-content h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 0.5rem; }
+        .step-content p { font-size: 14px; color: #666; line-height: 1.7; }
+        .features { max-width: 700px; margin: 0 auto; padding: 0 1.5rem 4rem; position: relative; z-index: 2; }
+        .features-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; text-align: center; margin-bottom: 2rem; letter-spacing: -0.5px; }
+        .features-title em { color: #e8457a; font-style: normal; }
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+        .feature-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; padding: 1.2rem; transition: border-color 0.2s; }
+        .feature-card:hover { border-color: #e8457a33; }
+        .feature-icon { font-size: 24px; margin-bottom: 0.8rem; }
+        .feature-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+        .feature-desc { font-size: 12px; color: #555; line-height: 1.6; }
+        .cta { text-align: center; padding: 3rem 1.5rem 5rem; position: relative; z-index: 2; }
+        .cta h2 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
+        .cta h2 em { color: #e8457a; font-style: normal; }
+        .cta p { font-size: 14px; color: #555; margin-bottom: 2rem; }
+        .btn-big { background: #e8457a; color: #fff; border: none; border-radius: 12px; padding: 16px 32px; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; transition: background 0.2s, transform 0.1s; }
+        .btn-big:hover { background: #d63d6e; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <div class="glow2"></div>
+
+    <nav>
+        <a href="index.html" class="logo">Aura</a>
+        <div class="nav-btns">
+            <a href="connexion.html" class="btn-outline">Se connecter</a>
+            <a href="inscription.html" class="btn-rose">S'inscrire</a>
+        </div>
+    </nav>
+
+    <div class="hero">
+        <div class="hero-badge">✨ Simple, authentique, local</div>
+        <h1>Comment fonctionne <em>Aura</em> ?</h1>
+        <p>Trouve des personnes qui te correspondent vraiment, près de chez toi. En quelques swipes seulement.</p>
+        <div class="hero-btns">
+            <a href="inscription.html" class="btn-big">Commencer gratuitement →</a>
+        </div>
+    </div>
+
+    <div class="steps">
+        <h2 class="steps-title">4 étapes pour trouver ton <em>match</em></h2>
+
+        <div class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <h3>Crée ton profil en 2 minutes</h3>
+                <p>Ajoute tes photos, une description, tes centres d'intérêt et ce que tu recherches. Plus ton profil est complet, plus tu as de chances de matcher !</p>
+            </div>
+        </div>
+
+        <div class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <h3>Découvre des profils près de toi</h3>
+                <p>Swipe à droite pour liker, à gauche pour passer. Utilise les filtres pour affiner ta recherche par âge, ville ou type de relation.</p>
+            </div>
+        </div>
+
+        <div class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <h3>Obtiens des matchs 💞</h3>
+                <p>Quand deux personnes se likent mutuellement, c'est un match ! Tu reçois une notification et vous pouvez commencer à discuter.</p>
+            </div>
+        </div>
+
+        <div class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <h3>Discute et rencontre-toi !</h3>
+                <p>Le chat intégré te permet d'échanger en toute simplicité. Prenez le temps de vous connaître avant de vous rencontrer dans la vraie vie !</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="features">
+        <h2 class="features-title">Pourquoi choisir <em>Aura</em> ?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <div class="feature-title">Sécurisé</div>
+                <div class="feature-desc">Mots de passe hashés, signalement facile, blocage utilisateur.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📍</div>
+                <div class="feature-title">Local</div>
+                <div class="feature-desc">Trouve des personnes près de chez toi, dans ta ville.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">💬</div>
+                <div class="feature-title">Chat intégré</div>
+                <div class="feature-desc">Discute avec tes matchs directement sur le site.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <div class="feature-title">Filtres avancés</div>
+                <div class="feature-desc">Âge, ville, type de relation, avec photo uniquement.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">✨</div>
+                <div class="feature-title">Gratuit</div>
+                <div class="feature-desc">L'inscription et les fonctionnalités de base sont 100% gratuites.</div>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🇫🇷</div>
+                <div class="feature-title">RGPD</div>
+                <div class="feature-desc">Tes données t'appartiennent. Export et suppression à tout moment.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cta">
+        <h2>Prêt à trouver ton <em>match</em> ?</h2>
+        <p>Rejoins Aura gratuitement et commence à swiper !</p>
+        <a href="inscription.html" class="btn-big">Créer mon compte gratuitement →</a>
+    </div>
+
+    <footer style="text-align:center;padding:1.5rem;border-top:0.5px solid #ffffff08;font-size:12px;color:#333;position:relative;z-index:2;">
+        © 2025 Aura — 
+        <a href="mentions-legales.html" style="color:#555;text-decoration:none;">Mentions légales</a> · 
+        <a href="confidentialite.html" style="color:#555;text-decoration:none;">Confidentialité</a> · 
+        <a href="cgu.html" style="color:#555;text-decoration:none;">CGU</a> ·
+        <a href="mailto:perd852@gmail.com" style="color:#555;text-decoration:none;">Contact</a>
+    </footer>
+
+    <script src="JS/cookies.js"></script>
+</body>
+</html>

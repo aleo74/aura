@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Récupération — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 2; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .page { max-width: 400px; margin: auto; padding: 3rem 1.5rem; position: relative; z-index: 2; width: 100%; }
+        .page-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; text-align: center; }
+        .page-title em { color: #e8457a; font-style: normal; }
+        .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; text-align: center; }
+        .form-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 2rem; }
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; font-size: 12px; color: #666; letter-spacing: 0.5px; margin-bottom: 6px; }
+        input, select { width: 100%; background: #0d0d0d; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px 14px; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        input:focus, select:focus { border-color: #e8457a55; }
+        input::placeholder { color: #333; }
+        select option { background: #161616; }
+        .btn-primary { width: 100%; background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 14px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.1s; margin-top: 0.5rem; }
+        .btn-primary:hover { background: #d63d6e; transform: translateY(-1px); }
+        .back-link { text-align: center; margin-top: 1.5rem; font-size: 13px; color: #444; }
+        .back-link a { color: #e8457a; text-decoration: none; }
+        .step { display: none; }
+        .step.active { display: block; }
+        .step-indicator { display: flex; justify-content: center; gap: 8px; margin-bottom: 2rem; }
+        .step-dot { width: 8px; height: 8px; border-radius: 50%; background: #333; transition: background 0.3s; }
+        .step-dot.active { background: #e8457a; }
+        .success-box { text-align: center; padding: 1rem 0; }
+        .success-box .icon { font-size: 48px; margin-bottom: 1rem; }
+        .success-box h3 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 0.5rem; }
+        .success-box p { font-size: 13px; color: #555; margin-bottom: 1.5rem; }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <nav>
+        <a href="index.html" class="logo">Aura</a>
+        <a href="connexion.html" style="font-size:13px; color:#666; text-decoration:none;">← Connexion</a>
+    </nav>
+    <div class="page">
+        <h1 class="page-title">Mot de passe <em>oublié</em></h1>
+        <p class="page-sub">On va vérifier ton identité en 3 étapes.</p>
+
+        <div class="step-indicator">
+            <div class="step-dot active" id="dot1"></div>
+            <div class="step-dot" id="dot2"></div>
+            <div class="step-dot" id="dot3"></div>
+        </div>
+
+        <div class="form-card">
+
+            <!-- Étape 1 : Email -->
+            <div class="step active" id="step1">
+                <div class="form-group">
+                    <label>Ton adresse email</label>
+                    <input type="email" id="recupEmail" placeholder="ton@email.com">
+                </div>
+                <button class="btn-primary" onclick="etape1()">Continuer →</button>
+            </div>
+
+            <!-- Étape 2 : Question secrète -->
+            <div class="step" id="step2">
+                <div class="form-group">
+                    <label id="questionLabel">Question secrète</label>
+                    <input type="text" id="recupReponse" placeholder="Ta réponse...">
+                </div>
+                <button class="btn-primary" onclick="etape2()">Continuer →</button>
+            </div>
+
+            <!-- Étape 3 : Nouveau mot de passe -->
+            <div class="step" id="step3">
+                <div class="form-group">
+                    <label>Nouveau mot de passe</label>
+                    <input type="password" id="nouveauMdp" placeholder="••••••••">
+                </div>
+                <div class="form-group">
+                    <label>Confirmer le mot de passe</label>
+                    <input type="password" id="confirmerMdp" placeholder="••••••••">
+                </div>
+                <button class="btn-primary" onclick="etape3()">Changer le mot de passe →</button>
+            </div>
+
+            <!-- Succès -->
+            <div class="step" id="step4">
+                <div class="success-box">
+                    <div class="icon">✅</div>
+                    <h3>Mot de passe changé !</h3>
+                    <p>Tu peux maintenant te connecter avec ton nouveau mot de passe.</p>
+                    <a href="connexion.html" class="btn-primary" style="display:block;text-decoration:none;text-align:center;">Se connecter →</a>
+                </div>
+            </div>
+
+        </div>
+        <p class="back-link"><a href="connexion.html">← Retour à la connexion</a></p>
+    </div>
+
+    <script src="JS/api.js"></script>
+<script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Auth.js"></script>
+    <script>
+        let userTrouve = null;
+
+        function afficherErreurRecup(msg) {
+            let existing = document.getElementById("recupMsg");
+            if (existing) existing.remove();
+            let div = document.createElement("div");
+            div.id = "recupMsg";
+            div.style.cssText = `background:#ff444418;border:0.5px solid #ff444455;border-radius:10px;padding:12px 16px;font-size:13px;color:#ff6b6b;margin-bottom:1rem;font-family:Inter,sans-serif;`;
+            div.textContent = msg;
+            let card = document.querySelector(".form-card");
+            card.insertBefore(div, card.firstChild);
+        }
+
+        function allerEtape(n) {
+            document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
+            document.getElementById("step" + n).classList.add("active");
+            document.querySelectorAll(".step-dot").forEach((d, i) => {
+                d.classList.toggle("active", i < n);
+            });
+            let existing = document.getElementById("recupMsg");
+            if (existing) existing.remove();
+        }
+
+        function etape1() {
+            let email = document.getElementById("recupEmail").value.trim();
+            if (!email) return afficherErreurRecup("❌ Entre ton email.");
+
+            let users = getUsers();
+            userTrouve = users.find(u => u.email === email);
+
+            if (!userTrouve) return afficherErreurRecup("❌ Aucun compte trouvé avec cet email.");
+            if (!userTrouve.questionSecrete) return afficherErreurRecup("❌ Ce compte n'a pas de question secrète. Crée un nouveau compte.");
+
+            document.getElementById("questionLabel").textContent = userTrouve.questionSecrete;
+            allerEtape(2);
+        }
+
+        function etape2() {
+            let reponse = document.getElementById("recupReponse").value.trim().toLowerCase();
+            let bonneReponse = (userTrouve.reponseSecrete || "").toLowerCase();
+
+            if (!reponse) return afficherErreurRecup("❌ Entre ta réponse.");
+            if (reponse !== bonneReponse) return afficherErreurRecup("❌ Réponse incorrecte.");
+
+            allerEtape(3);
+        }
+
+        async function etape3() {
+            let mdp = document.getElementById("nouveauMdp").value;
+            let confirmer = document.getElementById("confirmerMdp").value;
+
+            if (!mdp) return afficherErreurRecup("❌ Entre un nouveau mot de passe.");
+            if (mdp.length < 8) return afficherErreurRecup("🔒 Au moins 8 caractères.");
+            if (!/[A-Z]/.test(mdp)) return afficherErreurRecup("🔒 Au moins une majuscule.");
+            if (!/[0-9]/.test(mdp)) return afficherErreurRecup("🔒 Au moins un chiffre.");
+            if (mdp !== confirmer) return afficherErreurRecup("❌ Les mots de passe ne correspondent pas.");
+
+            // Hashage du nouveau mot de passe
+            let mdpHash = await hasherMotDePasse(mdp);
+
+            let users = getUsers();
+            let idx = users.findIndex(u => u.email === userTrouve.email);
+            if (idx !== -1) {
+                users[idx].motdepasse = mdpHash;
+                localStorage.setItem("utilisateurs", JSON.stringify(users));
+            }
+
+            allerEtape(4);
+        }
+    </script>
+</body>
+</html>

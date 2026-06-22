@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 2; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .page { max-width: 900px; margin: 2.5rem auto; padding: 0 1.5rem; position: relative; z-index: 2; }
+        .page-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
+        .page-title em { color: #e8457a; font-style: normal; }
+        .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+        .stat-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; padding: 1.2rem; text-align: center; }
+        .stat-card-num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; color: #e8457a; }
+        .stat-card-label { font-size: 11px; color: #444; margin-top: 4px; letter-spacing: 0.5px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .tab { background: #161616; border: 0.5px solid #ffffff15; border-radius: 100px; padding: 8px 16px; font-size: 12px; color: #666; cursor: pointer; transition: all 0.2s; }
+        .tab.active { background: #e8457a18; border-color: #e8457a44; color: #e8457a; }
+        .section { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
+        .section-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: #e8457a; letter-spacing: 1.5px; text-transform: uppercase; padding: 14px 16px 10px; border-bottom: 0.5px solid #ffffff08; display: flex; justify-content: space-between; align-items: center; }
+        .log-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 0.5px solid #ffffff08; font-size: 13px; }
+        .log-row:last-child { border-bottom: none; }
+        .log-date { font-size: 11px; color: #333; min-width: 90px; }
+        .log-info { flex: 1; color: #888; }
+        .log-badge { font-size: 11px; padding: 3px 10px; border-radius: 100px; white-space: nowrap; }
+        .badge-green { background: #00ff0018; color: #00cc00; border: 0.5px solid #00ff0033; }
+        .badge-red { background: #ff444418; color: #ff6b6b; border: 0.5px solid #ff444433; }
+        .badge-pink { background: #e8457a18; color: #e8457a; border: 0.5px solid #e8457a33; }
+        .empty { padding: 20px; text-align: center; color: #333; font-size: 13px; }
+        .btn-clear { background: transparent; color: #333; border: 0.5px solid #ffffff10; border-radius: 8px; padding: 4px 10px; font-size: 11px; cursor: pointer; transition: color 0.2s; }
+        .btn-clear:hover { color: #ff6b6b; border-color: #ff444433; }
+        .login-form { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 2rem; max-width: 400px; margin: 5rem auto; }
+        .login-form h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 1rem; }
+        .login-form input { width: 100%; background: #0d0d0d; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px 14px; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; margin-bottom: 12px; }
+        .login-form input:focus { border-color: #e8457a55; }
+        .login-form button { width: 100%; background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .login-form button:hover { background: #d63d6e; }
+        .error-msg { font-size: 12px; color: #ff6b6b; margin-bottom: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="glow"></div>
+
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <span style="font-size:13px;color:#e8457a;">⚙️ Admin</span>
+    </nav>
+
+    <!-- LOGIN ADMIN -->
+    <div id="adminLogin">
+        <div class="login-form">
+            <h2>🔐 Accès Admin</h2>
+            <p style="font-size:13px;color:#555;margin-bottom:1.5rem;">Espace réservé à l'administrateur.</p>
+            <p class="error-msg" id="loginError">❌ Mot de passe incorrect.</p>
+            <input type="password" id="adminPassword" placeholder="Mot de passe admin">
+            <button onclick="verifierAdmin()">Accéder au dashboard</button>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="adminDashboard" style="display:none;">
+        <div class="page">
+
+            <h1 class="page-title">Dashboard <em>Admin</em></h1>
+            <p class="page-sub">Vue d'ensemble de la plateforme Aura.</p>
+
+            <div class="stats-grid" id="statsGrid"></div>
+
+            <div class="tabs" id="tabsContainer"></div>
+
+            <div class="section">
+                <div class="section-title">
+                    <span id="logsTitle">📝 Logs</span>
+                    <button class="btn-clear" onclick="viderLogs()">🗑️ Vider</button>
+                </div>
+                <div id="logsContainer"></div>
+            </div>
+
+        </div>
+    </div>
+    
+    <script src="JS/api.js"></script>
+    <script src="JS/api.js"></script>
+<script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script>
+        // ========================
+        // 🔐 MOT DE PASSE ADMIN
+        // ========================
+        const ADMIN_PASSWORD = "Aura@Admin2024!";
+
+        function verifierAdmin() {
+            let pwd = document.getElementById("adminPassword").value;
+            if (pwd === ADMIN_PASSWORD) {
+                document.getElementById("adminLogin").style.display = "none";
+                document.getElementById("adminDashboard").style.display = "block";
+                chargerDashboard();
+            } else {
+                document.getElementById("loginError").style.display = "block";
+            }
+        }
+
+        document.getElementById("adminPassword").addEventListener("keydown", e => {
+            if (e.key === "Enter") verifierAdmin();
+        });
+
+        // ========================
+        // 📊 DASHBOARD
+        // ========================
+
+        let categorieActive = "inscription";
+
+        const TABS = [
+            { key: "inscription", label: "📝 Inscriptions" },
+            { key: "connexion", label: "🔐 Connexions" },
+            { key: "signalement", label: "🚨 Signalements" },
+            { key: "like", label: "❤️ Likes" },
+            { key: "match", label: "💞 Matchs" },
+            { key: "message", label: "💬 Messages" },
+            { key: "erreur", label: "⚠️ Erreurs" }
+        ];
+
+        function chargerDashboard() {
+
+            // Stats
+            let stats = getStats();
+            let statsGrid = document.getElementById("statsGrid");
+            let statsLabels = {
+                inscriptions: "Inscriptions",
+                connexions: "Connexions ✅",
+                connexionsEchouees: "Connexions ❌",
+                signalements: "Signalements",
+                messages: "Messages",
+                likes: "Likes",
+                matchs: "Matchs",
+                erreurs: "Erreurs",
+                abonnements: "Abonnements"
+            };
+
+            Object.entries(stats).forEach(([key, val]) => {
+                let card = document.createElement("div");
+                card.className = "stat-card";
+                card.innerHTML = `
+                    <div class="stat-card-num">${val}</div>
+                    <div class="stat-card-label">${statsLabels[key] || key}</div>
+                `;
+                statsGrid.appendChild(card);
+            });
+
+            // Tabs
+            let tabsContainer = document.getElementById("tabsContainer");
+            TABS.forEach((t, i) => {
+                let tab = document.createElement("div");
+                tab.className = "tab" + (i === 0 ? " active" : "");
+                tab.textContent = t.label;
+                tab.addEventListener("click", () => {
+                    document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+                    tab.classList.add("active");
+                    afficherLogs(t.key);
+                });
+                tabsContainer.appendChild(tab);
+            });
+
+            afficherLogs("inscription");
+        }
+
+        function afficherLogs(categorie) {
+            categorieActive = categorie;
+
+            let logs = getLogs("logs_" + categorie).reverse();
+            let container = document.getElementById("logsContainer");
+            let title = document.getElementById("logsTitle");
+
+            let titres = {
+                inscription: "📝 Inscriptions",
+                connexion: "🔐 Connexions",
+                signalement: "🚨 Signalements",
+                like: "❤️ Likes",
+                match: "💞 Matchs",
+                message: "💬 Messages",
+                erreur: "⚠️ Erreurs"
+            };
+
+            title.textContent = titres[categorie] || categorie;
+            container.innerHTML = "";
+
+            if (logs.length === 0) {
+                container.innerHTML = `<div class="empty">Aucun log pour l'instant</div>`;
+                return;
+            }
+
+            logs.forEach(log => {
+                let row = document.createElement("div");
+                row.className = "log-row";
+
+                let info = "";
+                let badge = "";
+
+                if (categorie === "inscription") {
+                    info = `${log.pseudo} — ${log.ville} — ${log.age} ans — ${log.recherche || "?"}`;
+                    badge = `<span class="log-badge badge-green">✅ Nouveau</span>`;
+                } else if (categorie === "connexion") {
+                    info = `${log.email} — ${log.raison}`;
+                    badge = log.succes
+                        ? `<span class="log-badge badge-green">✅ Succès</span>`
+                        : `<span class="log-badge badge-red">❌ Échec</span>`;
+                } else if (categorie === "signalement") {
+                    info = `${log.de} → ${log.vers} — ${log.raison}`;
+                    badge = `<span class="log-badge badge-red">🚨 Signalé</span>`;
+                } else if (categorie === "like") {
+                    info = `${log.de} → ${log.vers}`;
+                    badge = `<span class="log-badge badge-pink">❤️ Like</span>`;
+                } else if (categorie === "match") {
+                    info = `${log.user1} 💞 ${log.user2}`;
+                    badge = `<span class="log-badge badge-pink">💞 Match</span>`;
+                } else if (categorie === "message") {
+                    info = `${log.de} → ${log.vers}`;
+                    badge = `<span class="log-badge badge-pink">💬 Message</span>`;
+                } else if (categorie === "erreur") {
+                    info = `${log.message} — ${log.page}`;
+                    badge = `<span class="log-badge badge-red">⚠️ Erreur</span>`;
+                }
+
+                row.innerHTML = `
+                    <div class="log-date">${log.date}<br><span style="color:#222;">${log.heure}</span></div>
+                    <div class="log-info">${info}</div>
+                    ${badge}
+                `;
+
+                container.appendChild(row);
+            });
+        }
+
+        function viderLogs() {
+            if (confirm(`Vider les logs ${categorieActive} ?`)) {
+                localStorage.removeItem("logs_" + categorieActive);
+                afficherLogs(categorieActive);
+            }
+        }
+    </script>
+
+</body>
+</html>

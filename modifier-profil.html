@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifier mon profil — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 100; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { font-size: 13px; color: #666; text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .nav-profil { position: relative; }
+        .nav-profil-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ffffff15; background: #161616; transition: all 0.2s; }
+        .nav-profil-btn:hover { color: #fff; border-color: #e8457a44; }
+        .nav-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; overflow: hidden; min-width: 200px; display: none; z-index: 999; }
+        .nav-dropdown.open { display: block; }
+        .nav-dropdown a, .nav-dropdown button { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; color: #888; text-decoration: none; border: none; background: none; width: 100%; text-align: left; cursor: pointer; border-bottom: 0.5px solid #ffffff08; transition: background 0.15s, color 0.15s; font-family: Inter, sans-serif; }
+        .nav-dropdown a:hover, .nav-dropdown button:hover { background: #1e1e1e; color: #fff; }
+        .nav-dropdown .danger { color: #ff6b6b; }
+        .nav-dropdown .danger:hover { background: #1a0d0d; color: #ff4444; }
+        .page { max-width: 500px; margin: 2.5rem auto; padding: 0 1.5rem; position: relative; z-index: 2; }
+        .page-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
+        .page-title em { color: #e8457a; font-style: normal; }
+        .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; }
+        .form-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 2rem; margin-bottom: 16px; }
+        .form-card h3 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #e8457a; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 1.2rem; }
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; font-size: 12px; color: #666; letter-spacing: 0.5px; margin-bottom: 6px; }
+        input, select, textarea { width: 100%; background: #0d0d0d; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px 14px; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+        input:focus, select:focus, textarea:focus { border-color: #e8457a55; }
+        input::placeholder, textarea::placeholder { color: #333; }
+        select option { background: #161616; }
+        textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .photos-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+        .photo-slot { border: 0.5px dashed #ffffff20; border-radius: 10px; padding: 1rem; text-align: center; cursor: pointer; transition: border-color 0.2s; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+        .photo-slot:hover { border-color: #e8457a55; }
+        .photo-slot input { display: none; }
+        .photo-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; }
+        .photo-slot .slot-icon { font-size: 20px; margin-bottom: 4px; }
+        .photo-slot p { font-size: 10px; color: #444; }
+        .photo-slot span { color: #e8457a; }
+        .photo-slot.main-slot { border-color: #e8457a44; background: #1a0d12; }
+        .btn-primary { width: 100%; background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 14px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+        .btn-primary:hover { background: #d63d6e; transform: translateY(-1px); }
+        .btn-secondary { width: 100%; background: transparent; color: #666; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 14px; font-family: 'Inter', sans-serif; font-size: 14px; cursor: pointer; transition: border-color 0.2s, color 0.2s; margin-top: 10px; text-align: center; display: block; text-decoration: none; }
+        .btn-secondary:hover { border-color: #ffffff40; color: #fff; }
+        @keyframes slideUp { from { opacity:0; transform:translateX(-50%) translateY(20px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <div class="nav-links">
+            <a href="decouverte.html">Découvrir</a>
+            <a href="matchs.html">Matchs</a>
+            <a href="messages.html">Messages</a>
+            <a href="likes.html">Likes</a>
+            <div class="nav-profil">
+                <div class="nav-profil-btn" id="navProfilBtn">👤 <span id="navPseudo">Profil</span> ▾</div>
+                <div class="nav-dropdown" id="navDropdown">
+                    <a href="profil.html">👤 Mon profil</a>
+                    <a href="modifier-profil.html" style="color:#e8457a;">✏️ Modifier mon profil</a>
+                    <a href="likes.html">❤️ Mes likes</a>
+                    <a href="matchs.html">💞 Mes matchs</a>
+                    <a href="messages.html">💬 Mes messages</a>
+                    <a href="parametres.html">⚙️ Paramètres</a>
+                    <button class="danger" onclick="deconnexion()">🚪 Déconnexion</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div class="page">
+        <h1 class="page-title">Modifier mon <em>profil</em></h1>
+        <p class="page-sub">Tes modifications sont sauvegardées instantanément.</p>
+
+        <div class="form-card">
+            <h3>📷 Photos</h3>
+            <p style="font-size:12px;color:#555;margin-bottom:1rem;">La première est ta photo principale. Tu peux en ajouter jusqu'à 3.</p>
+            <div class="photos-grid">
+                <div class="photo-slot main-slot" onclick="document.getElementById('modifierPhoto').click()">
+                    <input type="file" id="modifierPhoto" accept="image/*">
+                    <img id="modPreview0">
+                    <div class="slot-icon" id="modIcon0">📷</div>
+                    <p id="modLabel0"><span>Principale</span></p>
+                </div>
+                <div class="photo-slot" onclick="document.getElementById('modifierPhoto2').click()">
+                    <input type="file" id="modifierPhoto2" accept="image/*">
+                    <img id="modPreview1">
+                    <div class="slot-icon" id="modIcon1">➕</div>
+                    <p id="modLabel1"><span>Photo 2</span></p>
+                </div>
+                <div class="photo-slot" onclick="document.getElementById('modifierPhoto3').click()">
+                    <input type="file" id="modifierPhoto3" accept="image/*">
+                    <img id="modPreview2">
+                    <div class="slot-icon" id="modIcon2">➕</div>
+                    <p id="modLabel2"><span>Photo 3</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <h3>👤 Informations</h3>
+            <div class="form-group"><label>Pseudo</label><input type="text" id="modifierPseudo" placeholder="Ton pseudo"></div>
+            <div class="form-row">
+                <div class="form-group"><label>Ville</label><input type="text" id="modifierVille" placeholder="Ta ville"></div>
+                <div class="form-group"><label>Taille (cm)</label><input type="number" id="modifierTaille" placeholder="175" min="100" max="250"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Profession</label><input type="text" id="modifierProfession" placeholder="Ta profession"></div>
+                <div class="form-group">
+                    <label>Je suis</label>
+                    <select id="modifierSexe"><option value="">Choisir...</option><option>Homme</option><option>Femme</option><option>Autre</option></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Je cherche</label>
+                <select id="modifierRecherche"><option value="">Choisir...</option><option>Relation</option><option>Amitié</option><option>Discussion</option></select>
+            </div>
+        </div>
+
+        <div class="form-card">
+            <h3>✨ À propos de toi</h3>
+            <div class="form-group"><label>Centres d'intérêt</label><input type="text" id="modifierInterets" placeholder="Sport, musique, voyage..."></div>
+            <div class="form-group"><label>Description</label><textarea id="modifierDescription" placeholder="Décris-toi en quelques mots..."></textarea></div>
+        </div>
+
+        <button class="btn-primary" id="btnSauvegarder">💾 Sauvegarder les modifications</button>
+        <a href="profil.html" class="btn-secondary">← Retour au profil</a>
+    </div>
+
+    <script src="JS/api.js"></script>
+<script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Auth.js"></script>
+    <script src="JS/Chat.js"></script>
+    <script src="JS/ville.js"></script>
+<script>
+    initAutocompletionVille("ville");
+</script>
+    <script>
+        let user = getUser();
+        if (!user) window.location.href = "connexion.html";
+
+        document.getElementById("navPseudo").textContent = user.pseudo;
+        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("navDropdown").classList.toggle("open");
+        });
+        document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+
+        document.getElementById("modifierPseudo").value = user.pseudo || "";
+        document.getElementById("modifierVille").value = user.ville || "";
+        document.getElementById("modifierTaille").value = user.taille || "";
+        document.getElementById("modifierProfession").value = user.profession || "";
+        document.getElementById("modifierSexe").value = user.sexe || "";
+        document.getElementById("modifierRecherche").value = user.recherche || "";
+        document.getElementById("modifierInterets").value = user.interets || "";
+        document.getElementById("modifierDescription").value = user.description || "";
+
+        let photosExist = [user.photo, ...(user.photos || [])];
+        photosExist.forEach((p, i) => {
+            if (p) {
+                let img = document.getElementById("modPreview" + i);
+                if (img) {
+                    img.src = p;
+                    document.getElementById("modIcon" + i).style.display = "none";
+                    document.getElementById("modLabel" + i).style.display = "none";
+                }
+            }
+        });
+
+        ['modifierPhoto', 'modifierPhoto2', 'modifierPhoto3'].forEach((id, i) => {
+            document.getElementById(id).addEventListener("change", (e) => {
+                let file = e.target.files[0];
+                if (!file) return;
+                let reader = new FileReader();
+                reader.onload = (ev) => {
+                    let img = document.getElementById("modPreview" + i);
+                    img.src = ev.target.result;
+                    document.getElementById("modIcon" + i).style.display = "none";
+                    document.getElementById("modLabel" + i).style.display = "none";
+                    if (i === 0) user.photo = ev.target.result;
+                    else {
+                        if (!user.photos) user.photos = [];
+                        user.photos[i - 1] = ev.target.result;
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        });
+
+        function afficherToastSucces(msg) {
+            let existing = document.getElementById("toastSucces");
+            if (existing) existing.remove();
+
+            let toast = document.createElement("div");
+            toast.id = "toastSucces";
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 30px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: #e8457a;
+                color: #fff;
+                font-family: Syne, sans-serif;
+                font-size: 16px;
+                font-weight: 700;
+                padding: 16px 32px;
+                border-radius: 100px;
+                z-index: 99999;
+                box-shadow: 0 8px 30px #e8457a55;
+                animation: slideUp 0.3s ease;
+                white-space: nowrap;
+            `;
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.3s";
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        document.getElementById("btnSauvegarder").addEventListener("click", () => {
+            user.pseudo = document.getElementById("modifierPseudo").value;
+            user.ville = document.getElementById("modifierVille").value;
+            user.taille = document.getElementById("modifierTaille").value;
+            user.profession = document.getElementById("modifierProfession").value;
+            user.sexe = document.getElementById("modifierSexe").value;
+            user.recherche = document.getElementById("modifierRecherche").value;
+            user.interets = document.getElementById("modifierInterets").value;
+            user.description = document.getElementById("modifierDescription").value;
+
+            let users = getUsers();
+            let idx = users.findIndex(u => u.email === user.email);
+            if (idx !== -1) users[idx] = user;
+            localStorage.setItem("utilisateurs", JSON.stringify(users));
+            localStorage.setItem("connecte", JSON.stringify(user));
+
+            afficherToastSucces("✅ Profil mis à jour !");
+        });
+    </script>
+</body>
+</html>

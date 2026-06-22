@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Découvrir — Aura</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; overflow: hidden; }
+        .glow { position: fixed; width: 400px; height: 400px; border-radius: 50%; background: #e8457a18; top: -100px; right: -80px; pointer-events: none; z-index: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 2.5rem; border-bottom: 0.5px solid #ffffff10; position: relative; z-index: 100; }
+        .logo { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: #e8457a; text-decoration: none; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { font-size: 13px; color: #666; text-decoration: none; transition: color 0.2s; }
+        .nav-links a:hover { color: #fff; }
+        .nav-links a.active { color: #e8457a; }
+        .nav-profil { position: relative; }
+        .nav-profil-btn { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ffffff15; background: #161616; transition: all 0.2s; }
+        .nav-profil-btn:hover { color: #fff; border-color: #e8457a44; }
+        .nav-dropdown { position: absolute; top: calc(100% + 8px); right: 0; background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; overflow: hidden; min-width: 200px; display: none; z-index: 999; }
+        .nav-dropdown.open { display: block; }
+        .nav-dropdown a, .nav-dropdown button { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; color: #888; text-decoration: none; border: none; background: none; width: 100%; text-align: left; cursor: pointer; border-bottom: 0.5px solid #ffffff08; transition: background 0.15s, color 0.15s; font-family: Inter, sans-serif; }
+        .nav-dropdown a:last-child, .nav-dropdown button:last-child { border-bottom: none; }
+        .nav-dropdown a:hover, .nav-dropdown button:hover { background: #1e1e1e; color: #fff; }
+        .nav-dropdown .danger { color: #ff6b6b; }
+        .nav-dropdown .danger:hover { background: #1a0d0d; color: #ff4444; }
+        .filtres-btn { position: fixed; top: 80px; right: 20px; background: #161616; border: 0.5px solid #ffffff15; border-radius: 100px; padding: 8px 16px; font-size: 12px; color: #666; cursor: pointer; z-index: 50; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
+        .filtres-btn:hover { border-color: #e8457a44; color: #e8457a; }
+        .filtres-btn.active { border-color: #e8457a; color: #e8457a; background: #1a0d12; }
+        .filtres-badge { background: #e8457a; color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; font-weight: 700; display: none; align-items: center; justify-content: center; }
+        .filtres-badge.show { display: flex; }
+        .filtres-panel { position: fixed; top: 65px; right: 0; width: 280px; height: calc(100vh - 65px); background: #111; border-left: 0.5px solid #ffffff10; z-index: 49; padding: 1.5rem; overflow-y: auto; transform: translateX(100%); transition: transform 0.3s ease; }
+        .filtres-panel.open { transform: translateX(0); }
+        .filtres-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 1.5rem; color: #fff; }
+        .filtre-group { margin-bottom: 1.5rem; }
+        .filtre-label { font-size: 11px; color: #555; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; display: block; }
+        .filtre-select { width: 100%; background: #161616; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 10px 14px; color: #fff; font-family: 'Inter', sans-serif; font-size: 13px; outline: none; }
+        .filtre-select:focus { border-color: #e8457a55; }
+        .filtre-select option { background: #161616; }
+        .filtre-range-row { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-bottom: 6px; }
+        .filtre-range { width: 100%; accent-color: #e8457a; }
+        .btn-appliquer { width: 100%; background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 1rem; transition: background 0.2s; }
+        .btn-appliquer:hover { background: #d63d6e; }
+        .btn-reset { width: 100%; background: transparent; color: #444; border: 0.5px solid #ffffff10; border-radius: 10px; padding: 10px; font-family: 'Inter', sans-serif; font-size: 13px; cursor: pointer; margin-top: 8px; transition: color 0.2s; }
+        .btn-reset:hover { color: #fff; }
+        .deck-container { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100vh - 65px); position: relative; z-index: 2; }
+        .deck { position: relative; width: 320px; height: 460px; margin-bottom: 1.5rem; }
+        .card { position: absolute; width: 100%; height: 100%; background: #161616; border: 0.5px solid #ffffff15; border-radius: 20px; overflow: hidden; cursor: grab; user-select: none; }
+        .card:active { cursor: grabbing; }
+        .card-photo { width: 100%; height: 65%; object-fit: cover; background: #222; display: block; }
+        .card-photo-placeholder { width: 100%; height: 65%; background: linear-gradient(135deg, #1a0d12, #2a1520); display: flex; align-items: center; justify-content: center; font-size: 64px; }
+        .card-body { padding: 1rem 1.2rem; }
+        .card-name { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 4px; }
+        .card-meta { font-size: 12px; color: #555; margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .card-desc { font-size: 13px; color: #666; line-height: 1.5; margin-bottom: 8px; }
+        .card-interets { display: flex; flex-wrap: wrap; gap: 6px; }
+        .card-badge { background: #1e1e1e; border: 0.5px solid #ffffff10; border-radius: 100px; padding: 3px 10px; font-size: 11px; color: #666; }
+        .stamp-like { position: absolute; top: 20px; left: 20px; background: #e8457a; color: #fff; font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; padding: 6px 16px; border-radius: 8px; border: 3px solid #fff; opacity: 0; transform: rotate(-15deg); pointer-events: none; letter-spacing: 1px; }
+        .stamp-nope { position: absolute; top: 20px; right: 20px; background: #333; color: #fff; font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; padding: 6px 16px; border-radius: 8px; border: 3px solid #fff; opacity: 0; transform: rotate(15deg); pointer-events: none; letter-spacing: 1px; }
+        .btns { display: flex; gap: 20px; align-items: center; }
+        .btn-nope { width: 56px; height: 56px; border-radius: 50%; background: #1a1a1a; border: 0.5px solid #ffffff20; color: #666; font-size: 22px; cursor: pointer; transition: background 0.2s, transform 0.1s; display: flex; align-items: center; justify-content: center; }
+        .btn-nope:hover { background: #2a2a2a; transform: scale(1.1); }
+        .btn-like { width: 68px; height: 68px; border-radius: 50%; background: #e8457a; border: none; color: #fff; font-size: 28px; cursor: pointer; transition: background 0.2s, transform 0.1s; display: flex; align-items: center; justify-content: center; }
+        .btn-like:hover { background: #d63d6e; transform: scale(1.1); }
+        .btn-msg { width: 56px; height: 56px; border-radius: 50%; background: #1a1a1a; border: 0.5px solid #ffffff20; color: #666; font-size: 22px; cursor: pointer; transition: background 0.2s, transform 0.1s; display: flex; align-items: center; justify-content: center; }
+        .btn-msg:hover { background: #2a2a2a; color: #e8457a; transform: scale(1.1); }
+        .empty-state { text-align: center; padding: 2rem; }
+        .empty-state h2 { font-family: 'Syne', sans-serif; font-size: 22px; margin-bottom: 0.5rem; }
+        .empty-state p { color: #555; font-size: 14px; }
+        .hint { font-size: 12px; color: #333; margin-top: 1rem; text-align: center; }
+        .loading { text-align: center; padding: 2rem; color: #444; font-size: 14px; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    </style>
+</head>
+<body>
+    <div class="glow"></div>
+    <nav>
+        <a href="decouverte.html" class="logo">Aura</a>
+        <div class="nav-links">
+            <a href="decouverte.html" class="active">Découvrir</a>
+            <a href="matchs.html">Matchs</a>
+            <a href="messages.html">Messages</a>
+            <a href="likes.html">Likes</a>
+            <div class="nav-profil">
+                <div class="nav-profil-btn" id="navProfilBtn">👤 <span id="navPseudo">Profil</span> ▾</div>
+                <div class="nav-dropdown" id="navDropdown">
+                    <a href="profil.html">👤 Mon profil</a>
+                    <a href="modifier-profil.html">✏️ Modifier mon profil</a>
+                    <a href="likes.html">❤️ Mes likes</a>
+                    <a href="matchs.html">💞 Mes matchs</a>
+                    <a href="messages.html">💬 Mes messages</a>
+                    <a href="parametres.html">⚙️ Paramètres</a>
+                    <button class="danger" onclick="deconnexion()">🚪 Déconnexion</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <button class="filtres-btn" id="filtresBtn">
+        🎯 Filtres
+        <span class="filtres-badge" id="filtresBadge">0</span>
+    </button>
+
+    <div class="filtres-panel" id="filtresPanel">
+        <div class="filtres-title">🎯 Filtres</div>
+        <div class="filtre-group">
+            <span class="filtre-label">Je cherche</span>
+            <select class="filtre-select" id="filtreSexe">
+                <option value="">Tout le monde</option>
+                <option value="Homme">Hommes</option>
+                <option value="Femme">Femmes</option>
+                <option value="Autre">Autre</option>
+            </select>
+        </div>
+        <div class="filtre-group">
+            <span class="filtre-label">Type de relation</span>
+            <select class="filtre-select" id="filtreRecherche">
+                <option value="">Tout</option>
+                <option value="Relation">Relation</option>
+                <option value="Amitié">Amitié</option>
+                <option value="Discussion">Discussion</option>
+            </select>
+        </div>
+        <div class="filtre-group">
+            <span class="filtre-label">Âge</span>
+            <div class="filtre-range-row">
+                <span>18 ans</span>
+                <span id="ageMaxLabel">60 ans</span>
+            </div>
+            <input type="range" class="filtre-range" id="filtreAgeMax" min="18" max="99" value="60">
+        </div>
+        <div class="filtre-group">
+            <span class="filtre-label">Ville</span>
+            <select class="filtre-select" id="filtreVille">
+                <option value="">Toutes les villes</option>
+            </select>
+        </div>
+        <div class="filtre-group">
+            <span class="filtre-label">Avec photo uniquement</span>
+            <select class="filtre-select" id="filtrePhoto">
+                <option value="">Non</option>
+                <option value="oui">Oui</option>
+            </select>
+        </div>
+        <button class="btn-appliquer" id="btnAppliquer">✅ Appliquer</button>
+        <button class="btn-reset" id="btnReset">🔄 Réinitialiser</button>
+    </div>
+
+    <div class="deck-container">
+        <div class="deck" id="deck"><div class="loading">Chargement des profils... ✨</div></div>
+        <div class="btns" id="btns">
+            <button class="btn-nope" id="btnNope" title="Passer">✕</button>
+            <button class="btn-like" id="btnLike" title="Liker">❤️</button>
+            <button class="btn-msg" id="btnMsg" title="Message">💬</button>
+        </div>
+        <p class="hint">Glisse à droite pour liker, à gauche pour passer</p>
+    </div>
+
+    <script src="JS/api.js"></script>
+    <script src="JS/Storage.js"></script>
+    <script src="JS/logs.js"></script>
+    <script src="JS/cookies.js"></script>
+    <script src="JS/Auth.js"></script>
+    <script src="JS/signalement.js"></script>
+    <script src="JS/Chat.js"></script>
+    <script>
+        let me = getUser();
+        if (!me) window.location.href = "connexion.html";
+
+        document.getElementById("navPseudo").textContent = me.pseudo;
+        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("navDropdown").classList.toggle("open");
+        });
+        document.addEventListener("click", (e) => {
+            document.getElementById("navDropdown").classList.remove("open");
+            if (!document.getElementById("filtresPanel").contains(e.target) &&
+                !document.getElementById("filtresBtn").contains(e.target)) {
+                document.getElementById("filtresPanel").classList.remove("open");
+                document.getElementById("filtresBtn").classList.remove("active");
+            }
+        });
+
+        // ========================
+        // 🎯 FILTRES
+        // ========================
+
+        let filtres = { sexe: "", recherche: "", ageMax: 60, ville: "", photo: "" };
+        let allUsers = [];
+        let users = [];
+        let index = 0;
+
+        // Charger les users depuis l'API
+        getUsersAsync().then(data => {
+            allUsers = data.filter(u => u.email !== me.email);
+            users = [...allUsers];
+
+            // Remplir les villes
+            let villes = [...new Set(allUsers.map(u => u.ville).filter(Boolean))].sort();
+            let filtreVilleSelect = document.getElementById("filtreVille");
+            villes.forEach(v => {
+                let opt = document.createElement("option");
+                opt.value = v;
+                opt.textContent = v;
+                filtreVilleSelect.appendChild(opt);
+            });
+
+            showCard();
+        });
+
+        document.getElementById("filtreAgeMax").addEventListener("input", (e) => {
+            document.getElementById("ageMaxLabel").textContent = e.target.value + " ans";
+        });
+
+        document.getElementById("filtresBtn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            document.getElementById("filtresPanel").classList.toggle("open");
+            document.getElementById("filtresBtn").classList.toggle("active");
+        });
+
+        document.getElementById("btnAppliquer").addEventListener("click", () => {
+            filtres.sexe = document.getElementById("filtreSexe").value;
+            filtres.recherche = document.getElementById("filtreRecherche").value;
+            filtres.ageMax = parseInt(document.getElementById("filtreAgeMax").value);
+            filtres.ville = document.getElementById("filtreVille").value;
+            filtres.photo = document.getElementById("filtrePhoto").value;
+            appliquerFiltres();
+            document.getElementById("filtresPanel").classList.remove("open");
+            document.getElementById("filtresBtn").classList.remove("active");
+        });
+
+        document.getElementById("btnReset").addEventListener("click", () => {
+            filtres = { sexe: "", recherche: "", ageMax: 60, ville: "", photo: "" };
+            document.getElementById("filtreSexe").value = "";
+            document.getElementById("filtreRecherche").value = "";
+            document.getElementById("filtreAgeMax").value = 60;
+            document.getElementById("ageMaxLabel").textContent = "60 ans";
+            document.getElementById("filtreVille").value = "";
+            document.getElementById("filtrePhoto").value = "";
+            appliquerFiltres();
+        });
+
+        function appliquerFiltres() {
+            users = allUsers.filter(u => {
+                let age = u.naissance ? new Date().getFullYear() - new Date(u.naissance).getFullYear() : 99;
+                if (filtres.sexe && u.sexe !== filtres.sexe) return false;
+                if (filtres.recherche && u.recherche !== filtres.recherche) return false;
+                if (age > filtres.ageMax) return false;
+                if (filtres.ville && u.ville !== filtres.ville) return false;
+                if (filtres.photo === "oui" && !u.photo) return false;
+                return true;
+            });
+
+            let nbFiltres = [filtres.sexe, filtres.recherche, filtres.ville, filtres.photo].filter(Boolean).length;
+            if (filtres.ageMax !== 60) nbFiltres++;
+            let badge = document.getElementById("filtresBadge");
+            badge.textContent = nbFiltres;
+            badge.classList.toggle("show", nbFiltres > 0);
+            document.getElementById("filtresBtn").classList.toggle("active", nbFiltres > 0);
+
+            index = 0;
+            document.getElementById("btns").style.display = "flex";
+            showCard();
+        }
+
+        // ========================
+        // 🃏 CARDS
+        // ========================
+
+        function getAge(naissance) {
+            if (!naissance) return "?";
+            return new Date().getFullYear() - new Date(naissance).getFullYear();
+        }
+
+        function buildCard(u) {
+            let card = document.createElement("div");
+            card.className = "card";
+            card.innerHTML = `
+                <div class="stamp-like" id="stampLike">❤️ LIKE</div>
+                <div class="stamp-nope" id="stampNope">✕ NOPE</div>
+                ${u.photo ? `<img class="card-photo" src="${u.photo}">` : `<div class="card-photo-placeholder">👤</div>`}
+                <div class="card-body">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                        <div class="card-name">${u.pseudo}, ${getAge(u.naissance)} ans</div>
+                        <button onclick="event.stopPropagation(); ouvrirSignalement('${u.email}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:16px;padding:4px;" title="Signaler">⚠️</button>
+                    </div>
+                    <div class="card-meta">
+                        <span>📍 ${u.ville || "Ville inconnue"}</span>
+                        <span>🎯 ${u.recherche || ""}</span>
+                        ${u.taille ? `<span>📏 ${u.taille} cm</span>` : ""}
+                    </div>
+                    <p class="card-desc">${u.description || "Pas de description."}</p>
+                    <div class="card-interets">
+                        ${u.interets ? u.interets.split(",").map(i => `<span class="card-badge">${i.trim()}</span>`).join("") : ""}
+                    </div>
+                </div>
+            `;
+
+            let photo = card.querySelector(".card-photo, .card-photo-placeholder");
+            if (photo) {
+                photo.style.cursor = "pointer";
+                photo.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    window.location.href = `profil-public.html?email=${encodeURIComponent(u.email)}&source=decouverte`;
+                });
+            }
+            return card;
+        }
+
+        function showMatchPopup(email) {
+            let contact = allUsers.find(u => u.email === email);
+            if (!contact) return;
+            logMatch(me.email, email);
+            let overlay = document.createElement("div");
+            overlay.id = "matchOverlay";
+            overlay.style.cssText = `position:fixed;inset:0;background:#00000099;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;animation:fadeIn 0.3s ease;`;
+            overlay.innerHTML = `
+                <div style="background:#161616;border:0.5px solid #e8457a44;border-radius:24px;padding:2.5rem 2rem;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);">
+                    <div style="font-size:52px;margin-bottom:0.5rem;animation:float 2s ease infinite;">❤️</div>
+                    <h2 style="font-family:Syne,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;margin-bottom:0.5rem;color:#fff;">C'est un match !</h2>
+                    <p style="font-size:13px;color:#555;margin-bottom:1.5rem;">Toi et <span style="color:#e8457a;font-weight:500;">${contact.pseudo}</span> vous vous aimez mutuellement 🎉</p>
+                    <div style="display:flex;justify-content:center;gap:16px;margin-bottom:1.5rem;">
+                        <div style="width:64px;height:64px;border-radius:50%;border:3px solid #e8457a;background:#e8457a22;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;">${me.photo ? `<img src="${me.photo}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}</div>
+                        <div style="display:flex;align-items:center;color:#e8457a;font-size:22px;">💞</div>
+                        <div style="width:64px;height:64px;border-radius:50%;border:3px solid #e8457a;background:#e8457a22;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;">${contact.photo ? `<img src="${contact.photo}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}</div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                        <button id="matchMsgBtn" style="background:#e8457a;color:#fff;border:none;border-radius:10px;padding:12px;font-family:Syne,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">💬 Envoyer un message</button>
+                        <button id="matchCloseBtn" style="background:transparent;color:#555;border:0.5px solid #ffffff20;border-radius:10px;padding:12px;font-family:Inter,sans-serif;font-size:13px;cursor:pointer;">Continuer</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            document.getElementById("matchMsgBtn").addEventListener("click", () => { overlay.remove(); ouvrirChat(email); });
+            document.getElementById("matchCloseBtn").addEventListener("click", () => overlay.remove());
+            overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
+        }
+
+        function showCard() {
+            let deck = document.getElementById("deck");
+            deck.innerHTML = "";
+            if (index >= users.length) {
+                deck.innerHTML = `
+                    <div class="empty-state">
+                        <h2>C'est tout ! 😊</h2>
+                        <p>${users.length === 0 ? "Aucun profil ne correspond à tes filtres." : "Reviens plus tard pour découvrir de nouveaux profils."}</p>
+                        ${users.length === 0 ? `<button onclick="document.getElementById('btnReset').click()" style="margin-top:1rem;background:#e8457a;color:#fff;border:none;border-radius:10px;padding:10px 20px;font-family:Syne,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">🔄 Réinitialiser les filtres</button>` : ""}
+                    </div>
+                `;
+                document.getElementById("btns").style.display = "none";
+                return;
+            }
+            let card = buildCard(users[index]);
+            deck.appendChild(card);
+            initSwipe(card);
+        }
+
+        async function doLike() {
+            let u = users[index];
+            let likes = getLikes();
+            if (!likes.find(l => l.de === me.email && l.vers === u.email)) {
+                await saveLike(me.email, u.email);
+                logLike(me.email, u.email);
+                let likesAPI = await getLikesAsync();
+                let isMatch = likesAPI.find(l => l.de === u.email && l.vers === me.email);
+                if (isMatch) setTimeout(() => showMatchPopup(u.email), 500);
+            }
+            animateCard("like");
+        }
+
+        function doNope() { animateCard("nope"); }
+
+        function animateCard(dir) {
+            let card = document.querySelector(".card");
+            if (!card) return;
+            let x = dir === "like" ? 600 : -600;
+            card.style.transition = "transform 0.4s ease, opacity 0.4s";
+            card.style.transform = `translateX(${x}px) rotate(${dir === "like" ? 20 : -20}deg)`;
+            card.style.opacity = "0";
+            setTimeout(() => { index++; showCard(); }, 400);
+        }
+
+        function initSwipe(card) {
+            let startX = 0, currentX = 0, isDragging = false;
+            function onStart(x) { startX = x; isDragging = true; card.style.transition = "none"; }
+            function onMove(x) {
+                if (!isDragging) return;
+                currentX = x - startX;
+                card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.08}deg)`;
+                let stampLike = card.querySelector("#stampLike");
+                let stampNope = card.querySelector("#stampNope");
+                if (currentX > 30) { stampLike.style.opacity = Math.min(currentX / 100, 1); stampNope.style.opacity = 0; }
+                else if (currentX < -30) { stampNope.style.opacity = Math.min(-currentX / 100, 1); stampLike.style.opacity = 0; }
+                else { stampLike.style.opacity = 0; stampNope.style.opacity = 0; }
+            }
+            function onEnd() {
+                if (!isDragging) return;
+                isDragging = false;
+                if (currentX > 100) doLike();
+                else if (currentX < -100) doNope();
+                else {
+                    card.style.transition = "transform 0.3s ease";
+                    card.style.transform = "translateX(0) rotate(0deg)";
+                    card.querySelector("#stampLike").style.opacity = 0;
+                    card.querySelector("#stampNope").style.opacity = 0;
+                }
+                currentX = 0;
+            }
+            card.addEventListener("mousedown", e => onStart(e.clientX));
+            window.addEventListener("mousemove", e => onMove(e.clientX));
+            window.addEventListener("mouseup", onEnd);
+            card.addEventListener("touchstart", e => onStart(e.touches[0].clientX));
+            card.addEventListener("touchmove", e => onMove(e.touches[0].clientX));
+            card.addEventListener("touchend", onEnd);
+        }
+
+        document.getElementById("btnLike").addEventListener("click", doLike);
+        document.getElementById("btnNope").addEventListener("click", doNope);
+        document.getElementById("btnMsg").addEventListener("click", () => { if (users[index]) ouvrirChat(users[index].email); });
+    </script>
+</body>
+</html>

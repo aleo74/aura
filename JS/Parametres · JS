@@ -1,0 +1,13 @@
+// ========================
+// ⚙️ PARAMÈTRES
+// ========================
+ 
+function viderLikes() {
+    localStorage.removeItem("likes");
+    alert("❤️ Likes supprimés !");
+}
+ 
+function viderMessages() {
+    localStorage.removeItem("chat_messages");
+    alert("💬 Messages supprimés !");
+}
