@@ -194,7 +194,7 @@ app.get('/api/likes', authenticateToken, async (req, res) => {
   }
 });
 
-aapp.post('/api/message', authenticateToken, async (req, res) => {
+app.post('/api/message', authenticateToken, async (req, res) => {
   const { to_email, texte } = req.body;
   const from_email = req.user.email;
   if (!to_email || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
