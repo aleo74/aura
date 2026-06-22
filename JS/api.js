@@ -1,14 +1,5 @@
-// ============================================================
-//  AURA — api.js  (frontend)
-//  Toutes les requêtes vers le backend passent par ici.
-//  Le token JWT est ajouté automatiquement si présent.
-// ============================================================
+const API_URL = 'https://aura-production-aa51.up.railway.app/api';
 
-const API_URL = 'https://ton-projet.up.railway.app/api';
-// ⬆️  Remplace par l'URL Railway une fois déployé.
-//      En local : 'http://localhost:3000/api'
-
-// ─── Helper : headers avec token JWT ────────────────────────
 function authHeaders(extra = {}) {
   const token = localStorage.getItem('aura_token');
   return {
@@ -18,13 +9,10 @@ function authHeaders(extra = {}) {
   };
 }
 
-// ─── Helper générique fetch + gestion d'erreur ───────────────
 async function apiFetch(path, options = {}) {
   const res = await fetch(`${API_URL}${path}`, options);
   const data = await res.json().catch(() => ({}));
-
   if (!res.ok) {
-    // Token expiré → déconnexion automatique
     if (res.status === 401 || res.status === 403) {
       localStorage.removeItem('aura_token');
       localStorage.removeItem('aura_user');
@@ -36,23 +24,20 @@ async function apiFetch(path, options = {}) {
   return data;
 }
 
-// ─── AUTH ────────────────────────────────────────────────────
-
 export async function inscrire(donnees) {
   return apiFetch('/inscription', {
-    method:  'POST',
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify(donnees),
+    body: JSON.stringify(donnees),
   });
 }
 
-export async function connecter(email, mot_de_passe) {
+export async function connecter(email, motdepasse) {
   const data = await apiFetch('/connexion', {
-    method:  'POST',
+    method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body:    JSON.stringify({ email, mot_de_passe }),
+    body: JSON.stringify({ email, motdepasse }),
   });
-
   if (data?.token) {
     localStorage.setItem('aura_token', data.token);
     localStorage.setItem('aura_user', JSON.stringify(data.user));
@@ -66,27 +51,23 @@ export function deconnecter() {
   window.location.href = '/connexion.html';
 }
 
-// ─── USERS ───────────────────────────────────────────────────
-
 export async function getUsers() {
   return apiFetch('/users', { headers: authHeaders() });
 }
 
 export async function modifierProfil(email, donnees) {
   return apiFetch(`/user/${encodeURIComponent(email)}`, {
-    method:  'PUT',
+    method: 'PUT',
     headers: authHeaders(),
-    body:    JSON.stringify(donnees),
+    body: JSON.stringify(donnees),
   });
 }
 
-// ─── LIKES ───────────────────────────────────────────────────
-
-export async function liker(liked_id) {
+export async function liker(vers_email) {
   return apiFetch('/like', {
-    method:  'POST',
+    method: 'POST',
     headers: authHeaders(),
-    body:    JSON.stringify({ liked_id }),
+    body: JSON.stringify({ vers_email }),
   });
 }
 
@@ -94,21 +75,17 @@ export async function getLikes() {
   return apiFetch('/likes', { headers: authHeaders() });
 }
 
-// ─── MESSAGES ────────────────────────────────────────────────
-
-export async function envoyerMessage(destinataire_id, contenu) {
+export async function envoyerMessage(to_email, texte) {
   return apiFetch('/message', {
-    method:  'POST',
+    method: 'POST',
     headers: authHeaders(),
-    body:    JSON.stringify({ destinataire_id, contenu }),
+    body: JSON.stringify({ to_email, texte }),
   });
 }
 
-export async function getMessages(withId) {
-  return apiFetch(`/messages?with=${withId}`, { headers: authHeaders() });
+export async function getMessages(withEmail) {
+  return apiFetch(`/messages?with=${withEmail}`, { headers: authHeaders() });
 }
-
-// ─── Utilitaire : utilisateur connecté ──────────────────────
 
 export function getLocalUser() {
   try {
