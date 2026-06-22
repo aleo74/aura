@@ -9,6 +9,8 @@ const cors     = require('cors');
 const dotenv   = require('dotenv');
 const crypto   = require('crypto');
 dotenv.config();
+console.log('DB_HOST:', process.env.DB_HOST);
+console.log('DB_NAME:', process.env.DB_NAME);
 
 const app = express();
 app.use(cors());
