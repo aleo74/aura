@@ -17,7 +17,7 @@ app.use(express.json({ limit: '10mb' }));
 // ─── Connexion MySQL ─────────────────────────────────────────
 const db = mysql.createPool({
   host:     process.env.DB_HOST,
-  port:     process.env.DB_PORT || 3306,
+  port:     3306,
   user:     process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
@@ -226,7 +226,7 @@ app.post('/api/signalement', authenticateToken, async (req, res) => {
 });
 
 // ─── Démarrage ───────────────────────────────────────────────
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
   console.log(`✅  Aura backend lancé sur http://localhost:${PORT}`);
 });
