@@ -1,4 +1,4 @@
-const API_URL = 'https://aura-production-aa51.up.railway.app/api';
+const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
 
 function authHeaders(extra = {}) {
   const token = localStorage.getItem('aura_token');
