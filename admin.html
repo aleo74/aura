@@ -27,15 +27,13 @@
         .section-title { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: #e8457a; letter-spacing: 1.5px; text-transform: uppercase; padding: 14px 16px 10px; border-bottom: 0.5px solid #ffffff08; display: flex; justify-content: space-between; align-items: center; }
         .log-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 0.5px solid #ffffff08; font-size: 13px; }
         .log-row:last-child { border-bottom: none; }
-        .log-date { font-size: 11px; color: #333; min-width: 90px; }
+        .log-date { font-size: 11px; color: #333; min-width: 120px; }
         .log-info { flex: 1; color: #888; }
         .log-badge { font-size: 11px; padding: 3px 10px; border-radius: 100px; white-space: nowrap; }
         .badge-green { background: #00ff0018; color: #00cc00; border: 0.5px solid #00ff0033; }
         .badge-red { background: #ff444418; color: #ff6b6b; border: 0.5px solid #ff444433; }
         .badge-pink { background: #e8457a18; color: #e8457a; border: 0.5px solid #e8457a33; }
         .empty { padding: 20px; text-align: center; color: #333; font-size: 13px; }
-        .btn-clear { background: transparent; color: #333; border: 0.5px solid #ffffff10; border-radius: 8px; padding: 4px 10px; font-size: 11px; cursor: pointer; transition: color 0.2s; }
-        .btn-clear:hover { color: #ff6b6b; border-color: #ff444433; }
         .login-form { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 2rem; max-width: 400px; margin: 5rem auto; }
         .login-form h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 1rem; }
         .login-form input { width: 100%; background: #0d0d0d; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px 14px; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; margin-bottom: 12px; }
@@ -43,18 +41,18 @@
         .login-form button { width: 100%; background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 12px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
         .login-form button:hover { background: #d63d6e; }
         .error-msg { font-size: 12px; color: #ff6b6b; margin-bottom: 10px; display: none; }
+        .btn-danger { background: transparent; color: #ff6b6b; border: 0.5px solid #ff444433; border-radius: 8px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
+        .btn-danger:hover { background: #ff444418; }
+        .user-photo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #333; }
     </style>
 </head>
 <body>
-
     <div class="glow"></div>
-
     <nav>
         <a href="decouverte.html" class="logo">Aura</a>
         <span style="font-size:13px;color:#e8457a;">⚙️ Admin</span>
     </nav>
 
-    <!-- LOGIN ADMIN -->
     <div id="adminLogin">
         <div class="login-form">
             <h2>🔐 Accès Admin</h2>
@@ -65,187 +63,147 @@
         </div>
     </div>
 
-    <!-- DASHBOARD -->
     <div id="adminDashboard" style="display:none;">
         <div class="page">
-
             <h1 class="page-title">Dashboard <em>Admin</em></h1>
             <p class="page-sub">Vue d'ensemble de la plateforme Aura.</p>
 
-            <div class="stats-grid" id="statsGrid"></div>
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card"><div class="stat-card-num" id="statUsers">...</div><div class="stat-card-label">Utilisateurs</div></div>
+                <div class="stat-card"><div class="stat-card-num" id="statMessages">...</div><div class="stat-card-label">Messages</div></div>
+                <div class="stat-card"><div class="stat-card-num" id="statLikes">...</div><div class="stat-card-label">Likes</div></div>
+                <div class="stat-card"><div class="stat-card-num" id="statSignalements">...</div><div class="stat-card-label">Signalements</div></div>
+            </div>
 
-            <div class="tabs" id="tabsContainer"></div>
+            <div class="tabs">
+                <div class="tab active" onclick="switchTab('utilisateurs', this)">👥 Utilisateurs</div>
+                <div class="tab" onclick="switchTab('messages', this)">💬 Messages</div>
+                <div class="tab" onclick="switchTab('likes', this)">❤️ Likes</div>
+                <div class="tab" onclick="switchTab('signalements', this)">🚨 Signalements</div>
+            </div>
 
             <div class="section">
                 <div class="section-title">
-                    <span id="logsTitle">📝 Logs</span>
-                    <button class="btn-clear" onclick="viderLogs()">🗑️ Vider</button>
+                    <span id="sectionTitle">👥 Utilisateurs</span>
                 </div>
-                <div id="logsContainer"></div>
+                <div id="tableContainer"></div>
             </div>
-
         </div>
     </div>
-    
-    <script src="JS/api.js"></script>
-    <script src="JS/api.js"></script>
-<script src="JS/Storage.js"></script>
-    <script src="JS/logs.js"></script>
-    <script>
-        // ========================
-        // 🔐 MOT DE PASSE ADMIN
-        // ========================
-        const ADMIN_PASSWORD = "Aura@Admin2024!";
 
-        function verifierAdmin() {
-            let pwd = document.getElementById("adminPassword").value;
-            if (pwd === ADMIN_PASSWORD) {
+    <script type="module">
+        const API_URL = 'https://aura-production-aa51.up.railway.app/api';
+        const ADMIN_PASSWORD = "Aura@Admin2024!";
+        let adminToken = null;
+
+        window.verifierAdmin = async function() {
+            const pwd = document.getElementById("adminPassword").value;
+            if (pwd !== ADMIN_PASSWORD) {
+                document.getElementById("loginError").style.display = "block";
+                return;
+            }
+            // Connexion admin pour obtenir un token
+            const res = await fetch(`${API_URL}/admin/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: pwd })
+            });
+            const data = await res.json();
+            if (data.token) {
+                adminToken = data.token;
                 document.getElementById("adminLogin").style.display = "none";
                 document.getElementById("adminDashboard").style.display = "block";
-                chargerDashboard();
+                chargerStats();
+                chargerUtilisateurs();
             } else {
                 document.getElementById("loginError").style.display = "block";
             }
         }
 
         document.getElementById("adminPassword").addEventListener("keydown", e => {
-            if (e.key === "Enter") verifierAdmin();
+            if (e.key === "Enter") window.verifierAdmin();
         });
 
-        // ========================
-        // 📊 DASHBOARD
-        // ========================
-
-        let categorieActive = "inscription";
-
-        const TABS = [
-            { key: "inscription", label: "📝 Inscriptions" },
-            { key: "connexion", label: "🔐 Connexions" },
-            { key: "signalement", label: "🚨 Signalements" },
-            { key: "like", label: "❤️ Likes" },
-            { key: "match", label: "💞 Matchs" },
-            { key: "message", label: "💬 Messages" },
-            { key: "erreur", label: "⚠️ Erreurs" }
-        ];
-
-        function chargerDashboard() {
-
-            // Stats
-            let stats = getStats();
-            let statsGrid = document.getElementById("statsGrid");
-            let statsLabels = {
-                inscriptions: "Inscriptions",
-                connexions: "Connexions ✅",
-                connexionsEchouees: "Connexions ❌",
-                signalements: "Signalements",
-                messages: "Messages",
-                likes: "Likes",
-                matchs: "Matchs",
-                erreurs: "Erreurs",
-                abonnements: "Abonnements"
-            };
-
-            Object.entries(stats).forEach(([key, val]) => {
-                let card = document.createElement("div");
-                card.className = "stat-card";
-                card.innerHTML = `
-                    <div class="stat-card-num">${val}</div>
-                    <div class="stat-card-label">${statsLabels[key] || key}</div>
-                `;
-                statsGrid.appendChild(card);
+        async function authFetch(path) {
+            const res = await fetch(`${API_URL}${path}`, {
+                headers: { 'Authorization': `Bearer ${adminToken}` }
             });
-
-            // Tabs
-            let tabsContainer = document.getElementById("tabsContainer");
-            TABS.forEach((t, i) => {
-                let tab = document.createElement("div");
-                tab.className = "tab" + (i === 0 ? " active" : "");
-                tab.textContent = t.label;
-                tab.addEventListener("click", () => {
-                    document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
-                    tab.classList.add("active");
-                    afficherLogs(t.key);
-                });
-                tabsContainer.appendChild(tab);
-            });
-
-            afficherLogs("inscription");
+            return res.json();
         }
 
-        function afficherLogs(categorie) {
-            categorieActive = categorie;
-
-            let logs = getLogs("logs_" + categorie).reverse();
-            let container = document.getElementById("logsContainer");
-            let title = document.getElementById("logsTitle");
-
-            let titres = {
-                inscription: "📝 Inscriptions",
-                connexion: "🔐 Connexions",
-                signalement: "🚨 Signalements",
-                like: "❤️ Likes",
-                match: "💞 Matchs",
-                message: "💬 Messages",
-                erreur: "⚠️ Erreurs"
-            };
-
-            title.textContent = titres[categorie] || categorie;
-            container.innerHTML = "";
-
-            if (logs.length === 0) {
-                container.innerHTML = `<div class="empty">Aucun log pour l'instant</div>`;
-                return;
-            }
-
-            logs.forEach(log => {
-                let row = document.createElement("div");
-                row.className = "log-row";
-
-                let info = "";
-                let badge = "";
-
-                if (categorie === "inscription") {
-                    info = `${log.pseudo} — ${log.ville} — ${log.age} ans — ${log.recherche || "?"}`;
-                    badge = `<span class="log-badge badge-green">✅ Nouveau</span>`;
-                } else if (categorie === "connexion") {
-                    info = `${log.email} — ${log.raison}`;
-                    badge = log.succes
-                        ? `<span class="log-badge badge-green">✅ Succès</span>`
-                        : `<span class="log-badge badge-red">❌ Échec</span>`;
-                } else if (categorie === "signalement") {
-                    info = `${log.de} → ${log.vers} — ${log.raison}`;
-                    badge = `<span class="log-badge badge-red">🚨 Signalé</span>`;
-                } else if (categorie === "like") {
-                    info = `${log.de} → ${log.vers}`;
-                    badge = `<span class="log-badge badge-pink">❤️ Like</span>`;
-                } else if (categorie === "match") {
-                    info = `${log.user1} 💞 ${log.user2}`;
-                    badge = `<span class="log-badge badge-pink">💞 Match</span>`;
-                } else if (categorie === "message") {
-                    info = `${log.de} → ${log.vers}`;
-                    badge = `<span class="log-badge badge-pink">💬 Message</span>`;
-                } else if (categorie === "erreur") {
-                    info = `${log.message} — ${log.page}`;
-                    badge = `<span class="log-badge badge-red">⚠️ Erreur</span>`;
-                }
-
-                row.innerHTML = `
-                    <div class="log-date">${log.date}<br><span style="color:#222;">${log.heure}</span></div>
-                    <div class="log-info">${info}</div>
-                    ${badge}
-                `;
-
-                container.appendChild(row);
-            });
+        async function chargerStats() {
+            const data = await authFetch('/admin/stats');
+            document.getElementById("statUsers").textContent = data.utilisateurs || 0;
+            document.getElementById("statMessages").textContent = data.messages || 0;
+            document.getElementById("statLikes").textContent = data.likes || 0;
+            document.getElementById("statSignalements").textContent = data.signalements || 0;
         }
 
-        function viderLogs() {
-            if (confirm(`Vider les logs ${categorieActive} ?`)) {
-                localStorage.removeItem("logs_" + categorieActive);
-                afficherLogs(categorieActive);
-            }
+        async function chargerUtilisateurs() {
+            const data = await authFetch('/admin/utilisateurs');
+            const container = document.getElementById("tableContainer");
+            if (!data.length) { container.innerHTML = '<div class="empty">Aucun utilisateur</div>'; return; }
+            container.innerHTML = data.map(u => `
+                <div class="log-row">
+                    <div class="log-date">${new Date(u.created_at).toLocaleDateString('fr-FR')}</div>
+                    <div class="log-info">
+                        <strong style="color:#fff;">${u.pseudo}</strong> — ${u.email}<br>
+                        <span style="font-size:11px;color:#444;">${u.ville || 'Ville ?'} · ${u.sexe || '?'}</span>
+                    </div>
+                    <span class="log-badge ${u.verifie ? 'badge-green' : 'badge-red'}">${u.verifie ? '✅ Vérifié' : '⏳ En attente'}</span>
+                </div>
+            `).join('');
+        }
+
+        async function chargerMessages() {
+            const data = await authFetch('/admin/messages');
+            const container = document.getElementById("tableContainer");
+            if (!data.length) { container.innerHTML = '<div class="empty">Aucun message</div>'; return; }
+            container.innerHTML = data.map(m => `
+                <div class="log-row">
+                    <div class="log-date">${new Date(m.created_at).toLocaleDateString('fr-FR')}</div>
+                    <div class="log-info">${m.from_email} → ${m.to_email}<br><span style="font-size:11px;color:#444;">${m.texte?.substring(0, 60)}...</span></div>
+                    <span class="log-badge badge-pink">💬 Message</span>
+                </div>
+            `).join('');
+        }
+
+        async function chargerLikes() {
+            const data = await authFetch('/admin/likes');
+            const container = document.getElementById("tableContainer");
+            if (!data.length) { container.innerHTML = '<div class="empty">Aucun like</div>'; return; }
+            container.innerHTML = data.map(l => `
+                <div class="log-row">
+                    <div class="log-date">${new Date(l.created_at).toLocaleDateString('fr-FR')}</div>
+                    <div class="log-info">${l.de_email} → ${l.vers_email}</div>
+                    <span class="log-badge badge-pink">❤️ Like</span>
+                </div>
+            `).join('');
+        }
+
+        async function chargerSignalements() {
+            const data = await authFetch('/admin/signalements');
+            const container = document.getElementById("tableContainer");
+            if (!data.length) { container.innerHTML = '<div class="empty">Aucun signalement</div>'; return; }
+            container.innerHTML = data.map(s => `
+                <div class="log-row">
+                    <div class="log-date">${new Date(s.created_at).toLocaleDateString('fr-FR')}</div>
+                    <div class="log-info">${s.de_email} → ${s.vers_email}<br><span style="font-size:11px;color:#444;">${s.raison}</span></div>
+                    <span class="log-badge badge-red">🚨 Signalé</span>
+                </div>
+            `).join('');
+        }
+
+        window.switchTab = function(tab, el) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+            const titres = { utilisateurs: '👥 Utilisateurs', messages: '💬 Messages', likes: '❤️ Likes', signalements: '🚨 Signalements' };
+            document.getElementById('sectionTitle').textContent = titres[tab];
+            if (tab === 'utilisateurs') chargerUtilisateurs();
+            else if (tab === 'messages') chargerMessages();
+            else if (tab === 'likes') chargerLikes();
+            else if (tab === 'signalements') chargerSignalements();
         }
     </script>
-
 </body>
 </html>

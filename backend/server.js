@@ -1,5 +1,5 @@
 // ============================================================
-//  AURA — server.js  (vérification email désactivée pour l'instant)
+//  AURA — server.js
 // ============================================================
 const express  = require('express');
 const mysql    = require('mysql2');
@@ -9,8 +9,6 @@ const cors     = require('cors');
 const dotenv   = require('dotenv');
 const crypto   = require('crypto');
 dotenv.config();
-console.log('DB_HOST:', process.env.DB_HOST);
-console.log('DB_NAME:', process.env.DB_NAME);
 
 const app = express();
 app.use(cors());
@@ -26,9 +24,6 @@ const db = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
 });
-db.promise().query('SELECT 1')
-  .then(() => console.log('✅ MySQL connecté !'))
-  .catch(err => console.log('❌ MySQL erreur:', err.message));
 
 // ─── Middleware JWT ──────────────────────────────────────────
 function authenticateToken(req, res, next) {
@@ -42,7 +37,27 @@ function authenticateToken(req, res, next) {
   });
 }
 
+function authenticateAdmin(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token      = authHeader && authHeader.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Token manquant.' });
+  jwt.verify(token, process.env.JWT_SECRET, (err, payload) => {
+    if (err || !payload.admin) return res.status(403).json({ error: 'Accès admin requis.' });
+    next();
+  });
+}
+
 // ─── ROUTES PUBLIQUES ────────────────────────────────────────
+
+// Login admin
+app.post('/api/admin/login', (req, res) => {
+  const { password } = req.body;
+  if (password !== 'Aura@Admin2024!') {
+    return res.status(401).json({ error: 'Mot de passe incorrect.' });
+  }
+  const token = jwt.sign({ admin: true }, process.env.JWT_SECRET, { expiresIn: '8h' });
+  res.json({ token });
+});
 
 // Inscription
 app.post('/api/inscription', async (req, res) => {
@@ -64,7 +79,6 @@ app.post('/api/inscription', async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, true)`,
       [pseudo, email, hash, naissance, ville, sexe, recherche, token]
     );
-
     res.status(201).json({ message: 'Inscription réussie !' });
   } catch (err) {
     console.error(err);
@@ -100,7 +114,6 @@ app.post('/api/connexion', async (req, res) => {
 
 // ─── ROUTES PROTÉGÉES ────────────────────────────────────────
 
-// Tous les utilisateurs (découverte)
 app.get('/api/users', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
@@ -116,17 +129,13 @@ app.get('/api/users', authenticateToken, async (req, res) => {
   }
 });
 
-// Modifier son profil
 app.put('/api/user/:email', authenticateToken, async (req, res) => {
   const { email } = req.params;
   if (email !== req.user.email) return res.status(403).json({ error: 'Action non autorisée.' });
-
   const { pseudo, ville, description, profession, interets, taille, photo, photos } = req.body;
   try {
     await db.promise().query(
-      `UPDATE utilisateurs
-       SET pseudo=?, ville=?, description=?, profession=?, interets=?, taille=?, photo=?, photos=?
-       WHERE email=?`,
+      `UPDATE utilisateurs SET pseudo=?, ville=?, description=?, profession=?, interets=?, taille=?, photo=?, photos=? WHERE email=?`,
       [pseudo, ville, description, profession, interets, taille, photo, photos, email]
     );
     res.json({ message: 'Profil mis à jour.' });
@@ -136,7 +145,6 @@ app.put('/api/user/:email', authenticateToken, async (req, res) => {
   }
 });
 
-// Liker
 app.post('/api/like', authenticateToken, async (req, res) => {
   const { vers_email } = req.body;
   const de_email = req.user.email;
@@ -156,14 +164,10 @@ app.post('/api/like', authenticateToken, async (req, res) => {
   }
 });
 
-// Likes reçus
 app.get('/api/likes', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT u.id, u.pseudo, u.photo, u.ville
-       FROM likes l
-       JOIN utilisateurs u ON u.email = l.de_email
-       WHERE l.vers_email = ?`,
+      `SELECT u.id, u.pseudo, u.photo, u.ville FROM likes l JOIN utilisateurs u ON u.email = l.de_email WHERE l.vers_email = ?`,
       [req.user.email]
     );
     res.json(rows);
@@ -173,7 +177,6 @@ app.get('/api/likes', authenticateToken, async (req, res) => {
   }
 });
 
-// Envoyer un message
 app.post('/api/message', authenticateToken, async (req, res) => {
   const { to_email, texte } = req.body;
   const from_email = req.user.email;
@@ -191,16 +194,12 @@ app.post('/api/message', authenticateToken, async (req, res) => {
   }
 });
 
-// Lire messages d'une conversation
 app.get('/api/messages', authenticateToken, async (req, res) => {
   const { with: withEmail } = req.query;
   const meEmail = req.user.email;
   try {
     const [rows] = await db.promise().query(
-      `SELECT * FROM messages
-       WHERE (from_email = ? AND to_email = ?)
-          OR (from_email = ? AND to_email = ?)
-       ORDER BY created_at ASC`,
+      `SELECT * FROM messages WHERE (from_email = ? AND to_email = ?) OR (from_email = ? AND to_email = ?) ORDER BY created_at ASC`,
       [meEmail, withEmail, withEmail, meEmail]
     );
     res.json(rows);
@@ -210,7 +209,6 @@ app.get('/api/messages', authenticateToken, async (req, res) => {
   }
 });
 
-// Signalement
 app.post('/api/signalement', authenticateToken, async (req, res) => {
   const { vers_email, raison } = req.body;
   const de_email = req.user.email;
@@ -224,6 +222,86 @@ app.post('/api/signalement', authenticateToken, async (req, res) => {
       [vers_email]
     );
     res.json({ message: 'Signalement envoyé.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// ─── ROUTES ADMIN ────────────────────────────────────────────
+
+// Stats globales
+app.get('/api/admin/stats', authenticateAdmin, async (req, res) => {
+  try {
+    const [[{ utilisateurs }]] = await db.promise().query('SELECT COUNT(*) as utilisateurs FROM utilisateurs');
+    const [[{ messages }]]     = await db.promise().query('SELECT COUNT(*) as messages FROM messages');
+    const [[{ likes }]]        = await db.promise().query('SELECT COUNT(*) as likes FROM likes');
+    const [[{ signalements }]] = await db.promise().query('SELECT COUNT(*) as signalements FROM signalements');
+    res.json({ utilisateurs, messages, likes, signalements });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Liste utilisateurs
+app.get('/api/admin/utilisateurs', authenticateAdmin, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT id, pseudo, email, ville, sexe, verifie, signalements, created_at FROM utilisateurs ORDER BY created_at DESC'
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Liste messages
+app.get('/api/admin/messages', authenticateAdmin, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT * FROM messages ORDER BY created_at DESC LIMIT 100'
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Liste likes
+app.get('/api/admin/likes', authenticateAdmin, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT * FROM likes ORDER BY created_at DESC LIMIT 100'
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Liste signalements
+app.get('/api/admin/signalements', authenticateAdmin, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT * FROM signalements ORDER BY created_at DESC'
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Supprimer un utilisateur
+app.delete('/api/admin/utilisateur/:id', authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.promise().query('DELETE FROM utilisateurs WHERE id = ?', [id]);
+    res.json({ message: 'Utilisateur supprimé.' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
