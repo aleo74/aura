@@ -69,6 +69,8 @@ async function getChatAsync() {
     try {
         const user = getUser();
         if (!user) return [];
+        const token = localStorage.getItem('aura_token');
+        if (!token) return [];
         const res = await fetch(`${API_URL}/messages?with=all`, { headers: getAuthHeaders() });
         if (!res.ok) return [];
         const data = await res.json();
