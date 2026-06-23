@@ -101,81 +101,86 @@
         <p class="back-link"><a href="connexion.html">← Retour à la connexion</a></p>
     </div>
 
-    <script type="module" src="JS/api.js"></script>
 <script src="JS/Storage.js"></script>
-    <script src="JS/logs.js"></script>
-    <script src="JS/cookies.js"></script>
-    <script src="JS/Auth.js"></script>
-    <script>
-        let userTrouve = null;
+<script src="JS/logs.js"></script>
+<script src="JS/cookies.js"></script>
+<script src="JS/Auth.js"></script>
+<script>
+    const API_URL_RECUP = 'https://aura-backend-dmm6.onrender.com/api';
+    let emailRecup = null;
 
-        function afficherErreurRecup(msg) {
-            let existing = document.getElementById("recupMsg");
-            if (existing) existing.remove();
-            let div = document.createElement("div");
-            div.id = "recupMsg";
-            div.style.cssText = `background:#ff444418;border:0.5px solid #ff444455;border-radius:10px;padding:12px 16px;font-size:13px;color:#ff6b6b;margin-bottom:1rem;font-family:Inter,sans-serif;`;
-            div.textContent = msg;
-            let card = document.querySelector(".form-card");
-            card.insertBefore(div, card.firstChild);
-        }
+    function afficherErreurRecup(msg) {
+        let existing = document.getElementById("recupMsg");
+        if (existing) existing.remove();
+        let div = document.createElement("div");
+        div.id = "recupMsg";
+        div.style.cssText = `background:#ff444418;border:0.5px solid #ff444455;border-radius:10px;padding:12px 16px;font-size:13px;color:#ff6b6b;margin-bottom:1rem;font-family:Inter,sans-serif;`;
+        div.textContent = msg;
+        let card = document.querySelector(".form-card");
+        card.insertBefore(div, card.firstChild);
+    }
 
-        function allerEtape(n) {
-            document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
-            document.getElementById("step" + n).classList.add("active");
-            document.querySelectorAll(".step-dot").forEach((d, i) => {
-                d.classList.toggle("active", i < n);
+    function allerEtape(n) {
+        document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
+        document.getElementById("step" + n).classList.add("active");
+        document.querySelectorAll(".step-dot").forEach((d, i) => {
+            d.classList.toggle("active", i < n);
+        });
+        let existing = document.getElementById("recupMsg");
+        if (existing) existing.remove();
+    }
+
+    async function etape1() {
+        const email = document.getElementById("recupEmail").value.trim();
+        if (!email) return afficherErreurRecup("❌ Entre ton email.");
+        try {
+            const res = await fetch(`${API_URL_RECUP}/recuperation/email`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
             });
-            let existing = document.getElementById("recupMsg");
-            if (existing) existing.remove();
-        }
-
-        function etape1() {
-            let email = document.getElementById("recupEmail").value.trim();
-            if (!email) return afficherErreurRecup("❌ Entre ton email.");
-
-            let users = getUsers();
-            userTrouve = users.find(u => u.email === email);
-
-            if (!userTrouve) return afficherErreurRecup("❌ Aucun compte trouvé avec cet email.");
-            if (!userTrouve.questionSecrete) return afficherErreurRecup("❌ Ce compte n'a pas de question secrète. Crée un nouveau compte.");
-
-            document.getElementById("questionLabel").textContent = userTrouve.questionSecrete;
+            const data = await res.json();
+            if (!res.ok) return afficherErreurRecup("❌ " + data.error);
+            emailRecup = email;
+            document.getElementById("questionLabel").textContent = data.question;
             allerEtape(2);
-        }
+        } catch { afficherErreurRecup("❌ Erreur réseau."); }
+    }
 
-        function etape2() {
-            let reponse = document.getElementById("recupReponse").value.trim().toLowerCase();
-            let bonneReponse = (userTrouve.reponseSecrete || "").toLowerCase();
-
-            if (!reponse) return afficherErreurRecup("❌ Entre ta réponse.");
-            if (reponse !== bonneReponse) return afficherErreurRecup("❌ Réponse incorrecte.");
-
+    async function etape2() {
+        const reponse = document.getElementById("recupReponse").value.trim();
+        if (!reponse) return afficherErreurRecup("❌ Entre ta réponse.");
+        try {
+            const res = await fetch(`${API_URL_RECUP}/recuperation/verifier`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: emailRecup, reponse })
+            });
+            const data = await res.json();
+            if (!res.ok) return afficherErreurRecup("❌ " + data.error);
             allerEtape(3);
-        }
+        } catch { afficherErreurRecup("❌ Erreur réseau."); }
+    }
 
-        async function etape3() {
-            let mdp = document.getElementById("nouveauMdp").value;
-            let confirmer = document.getElementById("confirmerMdp").value;
-
-            if (!mdp) return afficherErreurRecup("❌ Entre un nouveau mot de passe.");
-            if (mdp.length < 8) return afficherErreurRecup("🔒 Au moins 8 caractères.");
-            if (!/[A-Z]/.test(mdp)) return afficherErreurRecup("🔒 Au moins une majuscule.");
-            if (!/[0-9]/.test(mdp)) return afficherErreurRecup("🔒 Au moins un chiffre.");
-            if (mdp !== confirmer) return afficherErreurRecup("❌ Les mots de passe ne correspondent pas.");
-
-            // Hashage du nouveau mot de passe
-            let mdpHash = await hasherMotDePasse(mdp);
-
-            let users = getUsers();
-            let idx = users.findIndex(u => u.email === userTrouve.email);
-            if (idx !== -1) {
-                users[idx].motdepasse = mdpHash;
-                localStorage.setItem("utilisateurs", JSON.stringify(users));
-            }
-
+    async function etape3() {
+        const mdp = document.getElementById("nouveauMdp").value;
+        const confirmer = document.getElementById("confirmerMdp").value;
+        if (!mdp) return afficherErreurRecup("❌ Entre un nouveau mot de passe.");
+        if (mdp.length < 8) return afficherErreurRecup("🔒 Au moins 8 caractères.");
+        if (!/[A-Z]/.test(mdp)) return afficherErreurRecup("🔒 Au moins une majuscule.");
+        if (!/[0-9]/.test(mdp)) return afficherErreurRecup("🔒 Au moins un chiffre.");
+        if (mdp !== confirmer) return afficherErreurRecup("❌ Les mots de passe ne correspondent pas.");
+        try {
+            const res = await fetch(`${API_URL_RECUP}/recuperation/reset`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: emailRecup, motdepasse: mdp })
+            });
+            const data = await res.json();
+            if (!res.ok) return afficherErreurRecup("❌ " + data.error);
             allerEtape(4);
-        }
-    </script>
+        } catch { afficherErreurRecup("❌ Erreur réseau."); }
+    }
+</script>
 </body>
 </html>

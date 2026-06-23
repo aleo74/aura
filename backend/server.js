@@ -642,6 +642,51 @@ app.get('/api/matchs', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
+// Récupération mot de passe - étape 1 : trouver l'email
+app.post('/api/recuperation/email', async (req, res) => {
+  const { email } = req.body;
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT question_secrete FROM utilisateurs WHERE email = ?', [email]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Aucun compte trouvé.' });
+    if (!rows[0].question_secrete) return res.status(400).json({ error: 'Pas de question secrète.' });
+    res.json({ question: rows[0].question_secrete });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Récupération mot de passe - étape 2 : vérifier la réponse
+app.post('/api/recuperation/verifier', async (req, res) => {
+  const { email, reponse } = req.body;
+  try {
+    const [rows] = await db.promise().query(
+      'SELECT reponse_secrete FROM utilisateurs WHERE email = ?', [email]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Compte introuvable.' });
+    const bonneReponse = (rows[0].reponse_secrete || '').toLowerCase();
+    if (reponse.toLowerCase() !== bonneReponse) return res.status(401).json({ error: 'Réponse incorrecte.' });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Récupération mot de passe - étape 3 : changer le mot de passe
+app.post('/api/recuperation/reset', async (req, res) => {
+  const { email, motdepasse } = req.body;
+  try {
+    const hash = await bcrypt.hash(motdepasse, 12);
+    await db.promise().query('UPDATE utilisateurs SET motdepasse = ? WHERE email = ?', [hash, email]);
+    res.json({ message: 'Mot de passe mis à jour.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
 // ─── Démarrage ───────────────────────────────────────────────
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {
