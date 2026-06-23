@@ -2,7 +2,7 @@
 // 🧠 STORAGE SAFE
 // ========================
 
-
+const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
 function getUser() {
     try {
         return JSON.parse(localStorage.getItem("aura_user")) || JSON.parse(localStorage.getItem("connecte"));
