@@ -74,67 +74,59 @@
         <div class="section-title">💘 Profils qui m'ont aimé</div>
         <div class="likes-grid" id="likesRecus"></div>
     </div>
-    <script type="module" src="JS/api.js"></script>
-    <script src="JS/Storage.js"></script>
-    <script src="JS/logs.js"></script>
-    <script src="JS/cookies.js"></script>
-    <script src="JS/Auth.js"></script>
-    <script src="JS/Chat.js"></script>
-    <script>
-        let me = getUser();
-        if (!me) window.location.href = "connexion.html";
+    
+ <script src="JS/Storage.js"></script>
+<script src="JS/logs.js"></script>
+<script src="JS/cookies.js"></script>
+<script src="JS/Auth.js"></script>
+<script src="JS/Chat.js"></script>
+<script>
+    const API_URL_LIKES = 'https://aura-backend-dmm6.onrender.com/api';
+    let me = getUser();
+    if (!me) window.location.href = "connexion.html";
 
-        document.getElementById("navPseudo").textContent = me.pseudo;
-        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
-            e.stopPropagation();
-            document.getElementById("navDropdown").classList.toggle("open");
-        });
-        document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+    document.getElementById("navPseudo").textContent = me.pseudo;
+    document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("navDropdown").classList.toggle("open");
+    });
+    document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
 
-        function makeCard(contact) {
-            let card = document.createElement("div");
-            card.className = "like-card";
-            card.innerHTML = `
-                <div class="like-photo">${contact.photo ? `<img src="${contact.photo}">` : "👤"}</div>
-                <div class="like-body">
-                    <div class="like-name">${contact.pseudo}</div>
-                    <div class="like-ville">📍 ${contact.ville || "?"}</div>
-                </div>
-            `;
-            card.addEventListener("click", () => {
-                window.location.href = `profil-public.html?email=${encodeURIComponent(contact.email)}`;
-            });
-            return card;
+    function makeCard(contact) {
+        let card = document.createElement("div");
+        card.className = "like-card";
+        card.innerHTML = `
+            <div class="like-photo">${contact.photo ? `<img src="${contact.photo}">` : "👤"}</div>
+            <div class="like-body">
+                <div class="like-name">${contact.pseudo}</div>
+                <div class="like-ville">📍 ${contact.ville || "?"}</div>
+            </div>
+        `;
+        return card;
+    }
+
+    async function chargerLikes() {
+        const token = localStorage.getItem('aura_token');
+        const headers = { 'Authorization': `Bearer ${token}` };
+
+        // Likes reçus
+        const resRecus = await fetch(`${API_URL_LIKES}/likes`, { headers });
+        const likesRecus = await resRecus.json();
+
+        let zoneRecus = document.getElementById("likesRecus");
+        if (!likesRecus.length) {
+            zoneRecus.innerHTML = `<div class="empty-section"><p>Personne ne t'a encore liké. Continue à swiper !</p></div>`;
+        } else {
+            likesRecus.forEach(u => zoneRecus.appendChild(makeCard(u)));
         }
 
-        async function chargerLikes() {
-            let likes = await getLikesAsync();
-            let users = await getUsersAsync();
+        // Likes envoyés
+        let zoneEnvoyes = document.getElementById("likesEnvoyes");
+        zoneEnvoyes.innerHTML = `<div class="empty-section"><p>Tu n'as pas encore liké de profil. <a href="decouverte.html">Découvrir des profils</a></p></div>`;
+    }
 
-            // Likes envoyés
-            let envoyes = likes.filter(l => l.de === me.email);
-            let zoneEnvoyes = document.getElementById("likesEnvoyes");
-            if (envoyes.length === 0) {
-                zoneEnvoyes.innerHTML = `<div class="empty-section"><p>Tu n'as pas encore liké de profil. <a href="decouverte.html">Découvrir des profils</a></p></div>`;
-            } else {
-                envoyes.forEach(l => {
-                    let contact = users.find(u => u.email === l.vers);
-                    if (contact) zoneEnvoyes.appendChild(makeCard(contact));
-                });
-            }
-
-            // Likes reçus
-            let recus = likes.filter(l => l.vers === me.email);
-            let zoneRecus = document.getElementById("likesRecus");
-            if (recus.length === 0) {
-                zoneRecus.innerHTML = `<div class="empty-section"><p>Personne ne t'a encore liké. Continue à swiper !</p></div>`;
-            } else {
-                recus.forEach(l => {
-                    let contact = users.find(u => u.email === l.de);
-                    if (contact) zoneRecus.appendChild(makeCard(contact));
-                });
-            }
-        }
+    chargerLikes();
+</script>
 
         chargerLikes();
     </script>
