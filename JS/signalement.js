@@ -2,64 +2,69 @@
 // 🚨 SIGNALEMENT & BLOCAGE
 // ========================
 
-function getBlocklist() {
-    return JSON.parse(localStorage.getItem("blocklist")) || [];
-}
+const API_URL_SIG = 'https://aura-backend-dmm6.onrender.com/api';
 
-function getSignalements() {
-    return JSON.parse(localStorage.getItem("signalements")) || [];
+function getAuthHeadersSig() {
+    const token = localStorage.getItem('aura_token');
+    return {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
 }
 
 // ========================
 // 🚫 BLOQUER UN USER
 // ========================
 
-function bloquerUser(email) {
-    let blocklist = getBlocklist();
-    if (blocklist.includes(email)) return;
-    blocklist.push(email);
-    localStorage.setItem("blocklist", JSON.stringify(blocklist));
+async function bloquerUser(vers_email) {
+    try {
+        await fetch(`${API_URL_SIG}/bloquer`, {
+            method: 'POST',
+            headers: getAuthHeadersSig(),
+            body: JSON.stringify({ vers_email })
+        });
+        afficherToast("🚫 Utilisateur bloqué.");
+    } catch { afficherToast("❌ Erreur réseau."); }
 }
 
-function debloquerUser(email) {
-    let blocklist = getBlocklist().filter(e => e !== email);
-    localStorage.setItem("blocklist", JSON.stringify(blocklist));
+async function debloquerUser(vers_email) {
+    try {
+        await fetch(`${API_URL_SIG}/debloquer`, {
+            method: 'POST',
+            headers: getAuthHeadersSig(),
+            body: JSON.stringify({ vers_email })
+        });
+        afficherToast("✅ Utilisateur débloqué.");
+    } catch { afficherToast("❌ Erreur réseau."); }
 }
 
-function estBloque(email) {
-    return getBlocklist().includes(email);
+async function estBloque(vers_email) {
+    try {
+        const res = await fetch(`${API_URL_SIG}/bloques`, { headers: getAuthHeadersSig() });
+        const data = await res.json();
+        return data.some(u => u.email === vers_email);
+    } catch { return false; }
 }
 
 // ========================
 // 🚨 SIGNALER UN USER
 // ========================
 
-function signalerUser(email, raison) {
-    let user = getUser();
-    if (!user) return;
-
-    let signalements = getSignalements();
-
-    if (signalements.find(s => s.de === user.email && s.vers === email)) {
-        afficherToast("⚠️ Tu as déjà signalé ce profil.");
-        return;
-    }
-
-    signalements.push({
-        de: user.email,
-        vers: email,
-        raison,
-        date: new Date().toLocaleDateString()
-    });
-
-    localStorage.setItem("signalements", JSON.stringify(signalements));
-
-    logSignalement(user.email, email, raison); // 📝 LOG
-
-    // Bloquer automatiquement après signalement
-    bloquerUser(email);
-
-    afficherToast("✅ Profil signalé et bloqué.");
+async function signalerUser(email, raison) {
+    try {
+        const res = await fetch(`${API_URL_SIG}/signalement`, {
+            method: 'POST',
+            headers: getAuthHeadersSig(),
+            body: JSON.stringify({ vers_email: email, raison })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            await bloquerUser(email);
+            afficherToast("✅ Profil signalé et bloqué.");
+        } else {
+            afficherToast("❌ " + (data.error || 'Erreur'));
+        }
+    } catch { afficherToast("❌ Erreur réseau."); }
 }
 
 // ========================
@@ -67,9 +72,8 @@ function signalerUser(email, raison) {
 // ========================
 
 function ouvrirSignalement(email) {
-    let users = getUsers();
-    let contact = users.find(u => u.email === email);
-    if (!contact) return;
+    let user = getUser();
+    if (!user) return;
 
     let overlay = document.createElement("div");
     overlay.id = "signalementOverlay";
@@ -94,7 +98,7 @@ function ouvrirSignalement(email) {
             width: 90%;
         ">
             <h3 style="font-family:Syne,sans-serif;font-size:18px;font-weight:700;margin-bottom:0.5rem;color:#fff;">
-                🚨 Signaler ${contact.pseudo}
+                🚨 Signalement
             </h3>
             <p style="font-size:13px;color:#555;margin-bottom:1.2rem;">
                 Choisis une raison pour ce signalement.
@@ -134,17 +138,12 @@ function ouvrirSignalement(email) {
 
     document.getElementById("btnSignaler").addEventListener("click", () => {
         let raison = document.querySelector("input[name='raison']:checked");
-        if (!raison) {
-            afficherToast("⚠️ Choisis une raison.");
-            return;
-        }
+        if (!raison) { afficherToast("⚠️ Choisis une raison."); return; }
         overlay.remove();
         signalerUser(email, raison.value);
     });
 
-    overlay.addEventListener("click", e => {
-        if (e.target === overlay) overlay.remove();
-    });
+    overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
 }
 
 // ========================
@@ -154,7 +153,6 @@ function ouvrirSignalement(email) {
 function afficherToast(msg) {
     let existing = document.getElementById("toastMsg");
     if (existing) existing.remove();
-
     let t = document.createElement("div");
     t.id = "toastMsg";
     t.style.cssText = `
