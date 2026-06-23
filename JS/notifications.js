@@ -54,11 +54,12 @@ function createNotifBell() {
     const dropdown = document.createElement("div");
     dropdown.id = "notifDropdown";
     dropdown.style.cssText = `
-        position:absolute;top:calc(100% + 60px);right:60px;
-        width:300px;background:#161616;
-        border:0.5px solid #ffffff15;border-radius:14px;
-        overflow:hidden;display:none;z-index:999;
-        font-family:Inter,sans-serif;
+         position:fixed;top:60px;right:80px;
+    width:300px;background:#161616;
+    border:0.5px solid #ffffff15;border-radius:14px;
+    overflow:hidden;display:none;z-index:9999;
+    font-family:Inter,sans-serif;
+    box-shadow:0 8px 30px rgba(0,0,0,0.5);
     `;
     dropdown.innerHTML = `
         <div style="padding:12px 16px;border-bottom:0.5px solid #ffffff10;font-family:Syne,sans-serif;font-size:14px;font-weight:700;color:#fff;display:flex;justify-content:space-between;align-items:center;">
