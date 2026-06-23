@@ -84,6 +84,13 @@ function ageDepuisNaissance(naissance) {
   return age;
 }
 
+// Résout un identifiant public (UUID exposé au client) vers l'email interne
+async function emailFromPublicId(publicId) {
+  if (!publicId || typeof publicId !== 'string') return null;
+  const [rows] = await db.promise().query('SELECT email FROM utilisateurs WHERE public_id = ?', [publicId]);
+  return rows.length ? rows[0].email : null;
+}
+
 // ─── Filtre mots interdits ───────────────────────────────────
 const MOTS_INTERDITS = [
   "pédé", "tapette", "fiotte", "gouine", "travelo",
@@ -197,13 +204,14 @@ app.post('/api/inscription', authLimiter, async (req, res) => {
     if (rows.length > 0) return res.status(409).json({ error: 'Email déjà utilisé.' });
     const hash = await bcrypt.hash(motdepasse, 12);
     const token = crypto.randomBytes(32).toString('hex');
+    const publicId = crypto.randomUUID();
     // La réponse secrète est hashée (normalisée minuscule/trim pour rester insensible à la casse)
     const reponseHash = reponseSecrete
       ? await bcrypt.hash(String(reponseSecrete).toLowerCase().trim(), 10)
       : null;
     await db.promise().query(
-      `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, question_secrete, reponse_secrete, token_verification, verifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)`,
-      [pseudo, email, hash, naissance, ville, sexe, recherche, questionSecrete || null, reponseHash, token]
+      `INSERT INTO utilisateurs (public_id, pseudo, email, motdepasse, naissance, ville, sexe, recherche, question_secrete, reponse_secrete, token_verification, verifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)`,
+      [publicId, pseudo, email, hash, naissance, ville, sexe, recherche, questionSecrete || null, reponseHash, token]
     );
     res.status(201).json({ message: 'Inscription réussie !' });
   } catch (err) {
@@ -234,7 +242,7 @@ app.post('/api/connexion', authLimiter, async (req, res) => {
 app.get('/api/users', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT id, email, pseudo, ville, sexe, recherche, profession, interets, description, photo, photos, taille, naissance FROM utilisateurs WHERE email != ?`,
+      `SELECT public_id, pseudo, ville, sexe, recherche, profession, interets, description, photo, photos, taille, naissance FROM utilisateurs WHERE email != ?`,
       [req.user.email]
     );
     res.json(rows);
@@ -270,9 +278,11 @@ app.put('/api/user/:email', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/like', authenticateToken, async (req, res) => {
-  const { vers_email } = req.body;
+  const { vers_public_id } = req.body;
   const de_email = req.user.email;
-  if (!vers_email) return res.status(400).json({ error: 'Destinataire requis.' });
+  if (!vers_public_id) return res.status(400).json({ error: 'Destinataire requis.' });
+  const vers_email = await emailFromPublicId(vers_public_id);
+  if (!vers_email) return res.status(404).json({ error: 'Profil introuvable.' });
   if (vers_email === de_email) return res.status(400).json({ error: 'Action invalide.' });
   try {
     await db.promise().query('INSERT IGNORE INTO likes (de_email, vers_email) VALUES (?, ?)', [de_email, vers_email]);
@@ -296,7 +306,7 @@ app.post('/api/like', authenticateToken, async (req, res) => {
 app.get('/api/likes', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT u.id, u.pseudo, u.photo, u.ville FROM likes l JOIN utilisateurs u ON u.email = l.de_email WHERE l.vers_email = ?`,
+      `SELECT u.public_id, u.pseudo, u.photo, u.ville FROM likes l JOIN utilisateurs u ON u.email = l.de_email WHERE l.vers_email = ?`,
       [req.user.email]
     );
     res.json(rows);
@@ -307,13 +317,15 @@ app.get('/api/likes', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/message', authenticateToken, async (req, res) => {
-  const { to_email, texte } = req.body;
+  const { to_public_id, texte } = req.body;
   const from_email = req.user.email;
-  if (!to_email || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
-  if (to_email === from_email) return res.status(400).json({ error: 'Action invalide.' });
+  if (!to_public_id || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
   if (typeof texte !== 'string' || texte.trim().length === 0 || texte.length > 2000) {
     return res.status(400).json({ error: 'Message invalide (2000 caractères max).' });
   }
+  const to_email = await emailFromPublicId(to_public_id);
+  if (!to_email) return res.status(404).json({ error: 'Profil introuvable.' });
+  if (to_email === from_email) return res.status(400).json({ error: 'Action invalide.' });
   if (contientMotInterdit(texte)) {
     return res.status(400).json({ error: 'Votre message contient des termes inappropriés.', interdit: true });
   }
@@ -356,14 +368,15 @@ app.post('/api/message', authenticateToken, async (req, res) => {
 });
 
 app.get('/api/messages', authenticateToken, async (req, res) => {
-  const { with: withEmail } = req.query;
   const meEmail = req.user.email;
   try {
+    const withEmail = await emailFromPublicId(req.query.with);
+    if (!withEmail) return res.json([]);
     const [rows] = await db.promise().query(
-      `SELECT * FROM messages WHERE (from_email = ? AND to_email = ?) OR (from_email = ? AND to_email = ?) ORDER BY created_at ASC`,
+      `SELECT id, texte, temps, from_email FROM messages WHERE (from_email = ? AND to_email = ?) OR (from_email = ? AND to_email = ?) ORDER BY created_at ASC`,
       [meEmail, withEmail, withEmail, meEmail]
     );
-    res.json(rows);
+    res.json(rows.map(m => ({ id: m.id, texte: m.texte, temps: m.temps, from_me: m.from_email === meEmail })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
@@ -371,8 +384,11 @@ app.get('/api/messages', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/signalement', authenticateToken, async (req, res) => {
-  const { vers_email, raison } = req.body;
+  const { vers_public_id, raison } = req.body;
   const de_email = req.user.email;
+  const vers_email = await emailFromPublicId(vers_public_id);
+  if (!vers_email) return res.status(404).json({ error: 'Profil introuvable.' });
+  if (raison && String(raison).length > 255) return res.status(400).json({ error: 'Raison trop longue.' });
   try {
     await db.promise().query('INSERT INTO signalements (de_email, vers_email, raison) VALUES (?, ?, ?)', [de_email, vers_email, raison]);
     await db.promise().query('UPDATE utilisateurs SET signalements = signalements + 1 WHERE email = ?', [vers_email]);
@@ -384,8 +400,10 @@ app.post('/api/signalement', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/bloquer', authenticateToken, async (req, res) => {
-  const { vers_email } = req.body;
+  const { vers_public_id } = req.body;
   const de_email = req.user.email;
+  const vers_email = await emailFromPublicId(vers_public_id);
+  if (!vers_email) return res.status(404).json({ error: 'Profil introuvable.' });
   try {
     await db.promise().query('INSERT IGNORE INTO blocages (de_email, vers_email) VALUES (?, ?)', [de_email, vers_email]);
     res.json({ message: 'Utilisateur bloqué.' });
@@ -396,8 +414,10 @@ app.post('/api/bloquer', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/debloquer', authenticateToken, async (req, res) => {
-  const { vers_email } = req.body;
+  const { vers_public_id } = req.body;
   const de_email = req.user.email;
+  const vers_email = await emailFromPublicId(vers_public_id);
+  if (!vers_email) return res.status(404).json({ error: 'Profil introuvable.' });
   try {
     await db.promise().query('DELETE FROM blocages WHERE de_email = ? AND vers_email = ?', [de_email, vers_email]);
     res.json({ message: 'Utilisateur débloqué.' });
@@ -410,7 +430,7 @@ app.post('/api/debloquer', authenticateToken, async (req, res) => {
 app.get('/api/bloques', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT u.id, u.pseudo, u.photo, u.ville FROM blocages b JOIN utilisateurs u ON u.email = b.vers_email WHERE b.de_email = ?`,
+      `SELECT u.public_id, u.pseudo, u.photo, u.ville FROM blocages b JOIN utilisateurs u ON u.email = b.vers_email WHERE b.de_email = ?`,
       [req.user.email]
     );
     res.json(rows);
@@ -568,10 +588,11 @@ app.post('/api/admin/valider/:id', authenticateAdmin, async (req, res) => {
 });
 
 // Supprimer une conversation
-app.delete('/api/messages/:email', authenticateToken, async (req, res) => {
-  const { email } = req.params;
+app.delete('/api/messages/:publicId', authenticateToken, async (req, res) => {
   const meEmail = req.user.email;
   try {
+    const email = await emailFromPublicId(req.params.publicId);
+    if (!email) return res.status(404).json({ error: 'Profil introuvable.' });
     await db.promise().query(
       `DELETE FROM messages WHERE (from_email = ? AND to_email = ?) OR (from_email = ? AND to_email = ?)`,
       [meEmail, email, email, meEmail]
@@ -692,7 +713,7 @@ app.get('/api/decouverte', authenticateToken, async (req, res) => {
         }
 
         return {
-          id: u.id, email: u.email, pseudo: u.pseudo, ville: u.ville, age,
+          public_id: u.public_id, pseudo: u.pseudo, ville: u.ville, age,
           sexe: u.sexe, recherche: u.recherche, profession: u.profession,
           description: u.description, photo: u.photo, photos: u.photos,
           taille: u.taille, interets: u.interets, interetsCommuns,
@@ -752,7 +773,7 @@ app.get('/api/matchs', authenticateToken, async (req, res) => {
   const meEmail = req.user.email;
   try {
     const [rows] = await db.promise().query(
-      `SELECT u.id, u.email, u.pseudo, u.photo, u.ville, u.naissance
+      `SELECT u.public_id, u.pseudo, u.photo, u.ville, u.naissance
        FROM likes l1
        JOIN likes l2 ON l1.de_email = l2.vers_email AND l1.vers_email = l2.de_email
        JOIN utilisateurs u ON u.email = l1.vers_email
@@ -765,6 +786,63 @@ app.get('/api/matchs', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
+
+// Liste des conversations (un pair = quelqu'un avec qui j'ai échangé), avec dernier message
+app.get('/api/conversations', authenticateToken, async (req, res) => {
+  const me = req.user.email;
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT id, from_email, to_email, texte, temps,
+              CASE WHEN from_email = ? THEN to_email ELSE from_email END AS peer_email
+       FROM messages
+       WHERE from_email = ? OR to_email = ?
+       ORDER BY created_at ASC`,
+      [me, me, me]
+    );
+    const byPeer = new Map();
+    for (const m of rows) {
+      byPeer.set(m.peer_email, { last_text: m.texte, last_time: m.temps, last_from_me: m.from_email === me });
+    }
+    const peers = [...byPeer.keys()];
+    if (!peers.length) return res.json([]);
+    const [users] = await db.promise().query(
+      `SELECT email, public_id, pseudo, photo, ville FROM utilisateurs WHERE email IN (?)`,
+      [peers]
+    );
+    const out = users.map(u => ({
+      public_id: u.public_id, pseudo: u.pseudo, photo: u.photo, ville: u.ville,
+      ...byPeer.get(u.email)
+    }));
+    res.json(out);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Profil public d'un utilisateur par son identifiant public (sans email)
+app.get('/api/profil/:publicId', authenticateToken, async (req, res) => {
+  const me = req.user.email;
+  try {
+    const [[u]] = await db.promise().query('SELECT * FROM utilisateurs WHERE public_id = ?', [req.params.publicId]);
+    if (!u) return res.status(404).json({ error: 'Profil introuvable.' });
+    const [liked]     = await db.promise().query('SELECT 1 FROM likes WHERE de_email = ? AND vers_email = ? LIMIT 1', [me, u.email]);
+    const [likedBack] = await db.promise().query('SELECT 1 FROM likes WHERE de_email = ? AND vers_email = ? LIMIT 1', [u.email, me]);
+    const age = u.naissance ? ageDepuisNaissance(u.naissance) : null;
+    res.json({
+      public_id: u.public_id, pseudo: u.pseudo, ville: u.ville, sexe: u.sexe,
+      recherche: u.recherche, profession: u.profession, interets: u.interets,
+      description: u.description, photo: u.photo, photos: u.photos,
+      taille: u.taille, naissance: u.naissance, age,
+      liked: liked.length > 0,
+      match: liked.length > 0 && likedBack.length > 0
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
 // Récupération mot de passe - étape 1 : trouver l'email
 app.post('/api/recuperation/email', authLimiter, async (req, res) => {
   const { email } = req.body;

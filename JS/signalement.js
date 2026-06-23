@@ -16,33 +16,33 @@ function getAuthHeadersSig() {
 // 🚫 BLOQUER UN USER
 // ========================
 
-async function bloquerUser(vers_email) {
+async function bloquerUser(vers_public_id) {
     try {
         await fetch(`${API_URL_SIG}/bloquer`, {
             method: 'POST',
             headers: getAuthHeadersSig(),
-            body: JSON.stringify({ vers_email })
+            body: JSON.stringify({ vers_public_id })
         });
         afficherToast("🚫 Utilisateur bloqué.");
     } catch { afficherToast("❌ Erreur réseau."); }
 }
 
-async function debloquerUser(vers_email) {
+async function debloquerUser(vers_public_id) {
     try {
         await fetch(`${API_URL_SIG}/debloquer`, {
             method: 'POST',
             headers: getAuthHeadersSig(),
-            body: JSON.stringify({ vers_email })
+            body: JSON.stringify({ vers_public_id })
         });
         afficherToast("✅ Utilisateur débloqué.");
     } catch { afficherToast("❌ Erreur réseau."); }
 }
 
-async function estBloque(vers_email) {
+async function estBloque(vers_public_id) {
     try {
         const res = await fetch(`${API_URL_SIG}/bloques`, { headers: getAuthHeadersSig() });
         const data = await res.json();
-        return data.some(u => u.email === vers_email);
+        return data.some(u => u.public_id === vers_public_id);
     } catch { return false; }
 }
 
@@ -50,16 +50,16 @@ async function estBloque(vers_email) {
 // 🚨 SIGNALER UN USER
 // ========================
 
-async function signalerUser(email, raison) {
+async function signalerUser(publicId, raison) {
     try {
         const res = await fetch(`${API_URL_SIG}/signalement`, {
             method: 'POST',
             headers: getAuthHeadersSig(),
-            body: JSON.stringify({ vers_email: email, raison })
+            body: JSON.stringify({ vers_public_id: publicId, raison })
         });
         const data = await res.json();
         if (res.ok) {
-            await bloquerUser(email);
+            await bloquerUser(publicId);
             afficherToast("✅ Profil signalé et bloqué.");
         } else {
             afficherToast("❌ " + (data.error || 'Erreur'));
@@ -71,7 +71,7 @@ async function signalerUser(email, raison) {
 // 🚨 POPUP SIGNALEMENT
 // ========================
 
-function ouvrirSignalement(email) {
+function ouvrirSignalement(publicId) {
     let user = getUser();
     if (!user) return;
 
@@ -140,7 +140,7 @@ function ouvrirSignalement(email) {
         let raison = document.querySelector("input[name='raison']:checked");
         if (!raison) { afficherToast("⚠️ Choisis une raison."); return; }
         overlay.remove();
-        signalerUser(email, raison.value);
+        signalerUser(publicId, raison.value);
     });
 
     overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });

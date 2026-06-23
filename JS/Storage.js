@@ -2,6 +2,21 @@
 // 🧠 STORAGE - API + LocalStorage
 // ========================
 
+// En local (Docker/dev), redirige les appels API vers le backend local.
+// Inerte en production (n'agit que sur localhost / 127.0.0.1).
+(function () {
+    const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+    if (!LOCAL || window.__auraFetchPatched) return;
+    window.__auraFetchPatched = true;
+    const orig = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+        if (typeof input === 'string') {
+            input = input.replace('https://aura-backend-dmm6.onrender.com', 'http://localhost:8080');
+        }
+        return orig(input, init);
+    };
+})();
+
 const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
 
 // ========================
@@ -73,37 +88,50 @@ function getLikes() {
     return JSON.parse(localStorage.getItem("likes")) || [];
 }
 
-async function saveLike(vers_email) {
+async function saveLike(vers_public_id) {
     try {
         const res = await fetch(`${API_URL}/like`, {
             method: 'POST',
             headers: getAuthHeaders(),
-            body: JSON.stringify({ vers_email })
+            body: JSON.stringify({ vers_public_id })
         });
         return await res.json();
     } catch { return null; }
+}
+
+// Profil public par identifiant opaque (sans email)
+async function getProfilAsync(publicId) {
+    try {
+        const res = await fetch(`${API_URL}/profil/${encodeURIComponent(publicId)}`, { headers: getAuthHeaders() });
+        if (!res.ok) return null;
+        return await res.json();
+    } catch { return null; }
+}
+
+// Liste des conversations (pairs + dernier message)
+async function getConversationsAsync() {
+    try {
+        const res = await fetch(`${API_URL}/conversations`, { headers: getAuthHeaders() });
+        if (!res.ok) return [];
+        return await res.json();
+    } catch { return []; }
 }
 
 // ========================
 // 💬 MESSAGES
 // ========================
 
-async function getChatAsync(withEmail = null) {
+async function getChatAsync(withPublicId = null) {
     try {
-        const user = getUser();
-        if (!user) return [];
         const token = localStorage.getItem('aura_token');
-        if (!token) return [];
-        
-        if (!withEmail) return [];
-        
-        const res = await fetch(`${API_URL}/messages?with=${encodeURIComponent(withEmail)}`, { headers: getAuthHeaders() });
+        if (!token || !withPublicId) return [];
+
+        const res = await fetch(`${API_URL}/messages?with=${encodeURIComponent(withPublicId)}`, { headers: getAuthHeaders() });
         if (!res.ok) return [];
         const data = await res.json();
         return data.map(m => ({
             id: m.id,
-            from: m.from_email,
-            to: m.to_email,
+            mine: m.from_me,
             text: m.texte,
             time: m.temps
         }));
@@ -114,12 +142,12 @@ function getChat() {
     return JSON.parse(localStorage.getItem("chat_messages")) || [];
 }
 
-async function saveMessage(from, to, texte, temps) {
+async function saveMessage(to_public_id, texte) {
     try {
         await fetch(`${API_URL}/message`, {
             method: 'POST',
             headers: getAuthHeaders(),
-            body: JSON.stringify({ to_email: to, texte })
+            body: JSON.stringify({ to_public_id, texte })
         });
     } catch { return null; }
 }

@@ -63,11 +63,11 @@ export async function modifierProfil(email, donnees) {
   });
 }
 
-export async function liker(vers_email) {
+export async function liker(vers_public_id) {
   return apiFetch('/like', {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ vers_email }),
+    body: JSON.stringify({ vers_public_id }),
   });
 }
 
@@ -75,16 +75,16 @@ export async function getLikes() {
   return apiFetch('/likes', { headers: authHeaders() });
 }
 
-export async function envoyerMessage(to_email, texte) {
+export async function envoyerMessage(to_public_id, texte) {
   return apiFetch('/message', {
     method: 'POST',
     headers: authHeaders(),
-    body: JSON.stringify({ to_email, texte }),
+    body: JSON.stringify({ to_public_id, texte }),
   });
 }
 
-export async function getMessages(withEmail) {
-  return apiFetch(`/messages?with=${withEmail}`, { headers: authHeaders() });
+export async function getMessages(withPublicId) {
+  return apiFetch(`/messages?with=${encodeURIComponent(withPublicId)}`, { headers: authHeaders() });
 }
 
 export function getLocalUser() {

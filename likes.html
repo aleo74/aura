@@ -97,10 +97,10 @@
         let card = document.createElement("div");
         card.className = "like-card";
         card.innerHTML = `
-            <div class="like-photo">${contact.photo ? `<img src="${contact.photo}">` : "👤"}</div>
+            <div class="like-photo">${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}">` : "👤"}</div>
             <div class="like-body">
-                <div class="like-name">${contact.pseudo}</div>
-                <div class="like-ville">📍 ${contact.ville || "?"}</div>
+                <div class="like-name">${escapeHtml(contact.pseudo)}</div>
+                <div class="like-ville">📍 ${escapeHtml(contact.ville || "?")}</div>
             </div>
         `;
         return card;

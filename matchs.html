@@ -100,43 +100,23 @@
         const token = localStorage.getItem('aura_token');
         const headers = { 'Authorization': `Bearer ${token}` };
 
-        // Likes reçus
+        // Likes reçus (pour la stat)
         const resRecus = await fetch(`${API_URL_MATCHS}/likes`, { headers });
         const likesRecus = await resRecus.json();
 
-        // Tous les users
-        const resUsers = await fetch(`${API_URL_MATCHS}/users`, { headers });
-        const users = await resUsers.json();
-
-        // Likes envoyés — on les récupère depuis admin/likes filtré par notre email
-        // On compare : qui m'a liké ET que j'ai liké
-        // likesRecus contient les gens qui m'ont liké (leur profil)
-        // On vérifie si j'ai aussi liké ces gens via /api/likes mais côté envoyé
-
-        // Solution : récupérer les matchs depuis les notifications
-        const resNotifs = await fetch(`${API_URL_MATCHS}/notifications`, { headers });
-        const notifs = await resNotifs.json();
-
-        // Extraire les emails des matchs depuis les notifications
-        const matchEmails = notifs
-            .filter(n => n.type === 'match')
-            .map(n => {
-                const match = n.contenu.match(/avec (.+) !/);
-                return match ? match[1] : null;
-            })
-            .filter(Boolean);
-
-        const matchsUniques = [...new Set(matchEmails)];
+        // Matchs réciproques (endpoint dédié, renvoie public_id)
+        const resMatchs = await fetch(`${API_URL_MATCHS}/matchs`, { headers });
+        const matchs = await resMatchs.json();
 
         const statsBar = document.getElementById("statsBar");
         statsBar.innerHTML = `
-            <div class="stat-pill">💞 <span>${matchsUniques.length}</span> match${matchsUniques.length > 1 ? "s" : ""}</div>
+            <div class="stat-pill">💞 <span>${matchs.length}</span> match${matchs.length > 1 ? "s" : ""}</div>
             <div class="stat-pill">❤️ <span>${likesRecus.length}</span> like${likesRecus.length > 1 ? "s" : ""} reçus</div>
         `;
 
         const container = document.getElementById("listeMatchs");
 
-        if (matchsUniques.length === 0) {
+        if (matchs.length === 0) {
             container.innerHTML = `
                 <div class="empty-state" style="grid-column: 1/-1;">
                     <h2>Pas encore de match 😊</h2>
@@ -148,10 +128,7 @@
         }
 
         container.innerHTML = "";
-        matchsUniques.forEach(pseudo => {
-            let contact = users.find(u => u.pseudo === pseudo);
-            if (!contact) return;
-
+        matchs.forEach(contact => {
             let age = contact.naissance
                 ? new Date().getFullYear() - new Date(contact.naissance).getFullYear()
                 : "?";
@@ -165,14 +142,14 @@
                 <div class="match-body">
                     <div class="match-name">${escapeHtml(contact.pseudo)}, ${age} ans</div>
                     <div class="match-ville">📍 ${escapeHtml(contact.ville || "Ville inconnue")}</div>
-                    <button class="match-btn" onclick="event.stopPropagation(); ouvrirChat('${contact.email}')">
+                    <button class="match-btn" onclick="event.stopPropagation(); ouvrirChat('${contact.public_id}')">
                         💬 Message
                     </button>
                 </div>
             `;
 
             card.addEventListener("click", () => {
-                window.location.href = `profil-public.html?email=${encodeURIComponent(contact.email)}`;
+                window.location.href = `profil-public.html?id=${encodeURIComponent(contact.public_id)}`;
             });
 
             container.appendChild(card);

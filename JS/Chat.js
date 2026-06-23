@@ -5,6 +5,11 @@
 let chatTarget = null;
 let openConversations = [];
 
+// Identifiant DOM sûr dérivé de l'identifiant public (UUID)
+function chatDomId(publicId) {
+    return "chat-" + String(publicId).replace(/[^a-z0-9]/gi, "_");
+}
+
 // ========================
 // 🚫 FILTRAGE MESSAGES
 // ========================
@@ -48,21 +53,9 @@ function filtrerMessage(text) {
 // ========================
 
 async function updateBadge() {
-    let user = getUser();
-    if (!user) return;
-
-    let messages = await getChatAsync();
-    let read = JSON.parse(localStorage.getItem("messages_lus")) || [];
-
-    let unread = messages.filter(m =>
-        m.to === user.email && !read.includes(String(m.id))
-    ).length;
-
-    let badges = document.querySelectorAll(".chat-badge");
-    badges.forEach(b => {
-        b.textContent = unread;
-        b.style.display = unread > 0 ? "flex" : "none";
-    });
+    // Le compteur de non-lus reposait sur un suivi par email côté client (cassé) ;
+    // sans état "lu" en base, on masque simplement le badge.
+    document.querySelectorAll(".chat-badge").forEach(b => { b.style.display = "none"; });
 }
 
 // ========================
@@ -129,16 +122,7 @@ async function toggleConversationList() {
     let user = getUser();
     if (!user) return;
 
-    let messages = await getChatAsync();
-    let users = await getUsersAsync();
-
-    let contacts = [];
-    messages.forEach(m => {
-        let contactEmail = m.from === user.email ? m.to : m.from;
-        if (m.from === user.email || m.to === user.email) {
-            if (!contacts.includes(contactEmail)) contacts.push(contactEmail);
-        }
-    });
+    let conversations = await getConversationsAsync();
 
     let list = document.createElement("div");
     list.id = "convList";
@@ -161,39 +145,26 @@ async function toggleConversationList() {
         </div>
     `;
 
-    if (contacts.length === 0) {
+    if (conversations.length === 0) {
         list.innerHTML += `<div style="padding: 20px; text-align: center; color: #444; font-size: 13px;">Aucune conversation pour l'instant</div>`;
     } else {
-        contacts.forEach(email => {
-            let contact = users.find(u => u.email === email);
-            if (!contact) return;
-
-            let lastMsg = messages.filter(m =>
-                (m.from === user.email && m.to === email) ||
-                (m.from === email && m.to === user.email)
-            ).pop();
-
-            let read = JSON.parse(localStorage.getItem("messages_lus")) || [];
-            let unreadCount = messages.filter(m =>
-                m.from === email && m.to === user.email && !read.includes(String(m.id))
-            ).length;
-
+        conversations.forEach(conv => {
+            let apercu = conv.last_text ? (conv.last_from_me ? "Toi : " : "") + conv.last_text : "";
             let row = document.createElement("div");
             row.style.cssText = `display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-bottom:0.5px solid #ffffff08;transition:background 0.15s;`;
             row.innerHTML = `
                 <div style="width:38px;height:38px;border-radius:50%;background:#e8457a22;border:0.5px solid #e8457a44;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">
-                    ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : "👤"}
+                    ${safePhotoUrl(conv.photo) ? `<img src="${safePhotoUrl(conv.photo)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : "👤"}
                 </div>
                 <div style="flex:1;min-width:0;">
-                    <div style="font-size:13px;font-weight:500;color:#fff;margin-bottom:2px;">${escapeHtml(contact.pseudo)}</div>
-                    <div style="font-size:11px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastMsg ? escapeHtml(lastMsg.text) : ""}</div>
+                    <div style="font-size:13px;font-weight:500;color:#fff;margin-bottom:2px;">${escapeHtml(conv.pseudo)}</div>
+                    <div style="font-size:11px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(apercu)}</div>
                 </div>
-                ${unreadCount > 0 ? `<div style="background:#e8457a;color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;">${unreadCount}</div>` : ""}
             `;
 
             row.addEventListener("mouseenter", () => row.style.background = "#1e1e1e");
             row.addEventListener("mouseleave", () => row.style.background = "transparent");
-            row.addEventListener("click", () => { list.remove(); ouvrirChat(email); });
+            row.addEventListener("click", () => { list.remove(); ouvrirChat(conv.public_id); });
             list.appendChild(row);
         });
     }
@@ -214,17 +185,16 @@ async function toggleConversationList() {
 // 💬 OUVRIR CHAT POPUP
 // ========================
 
-async function ouvrirChat(email) {
-    if (document.getElementById("chat-" + email.replace(/[@.]/g, "_"))) return;
+async function ouvrirChat(publicId) {
+    if (document.getElementById(chatDomId(publicId))) return;
 
-    let users = await getUsersAsync();
-    let contact = users.find(u => u.email === email);
+    let contact = await getProfilAsync(publicId);
     if (!contact) return;
 
-    chatTarget = email;
-    localStorage.setItem("chatTarget", email);
+    chatTarget = publicId;
+    localStorage.setItem("chatTarget", publicId);
 
-    let id = "chat-" + email.replace(/[@.]/g, "_");
+    let id = chatDomId(publicId);
     let offset = openConversations.length * 310;
 
     let popup = document.createElement("div");
@@ -254,38 +224,36 @@ async function ouvrirChat(email) {
                 <div style="font-size:13px;font-weight:500;color:#fff;font-family:Syne,sans-serif;">${escapeHtml(contact.pseudo)}</div>
                 <div style="font-size:10px;color:#e8457a;">📍 ${escapeHtml(contact.ville || "")}</div>
             </div>
-            <button onclick="event.stopPropagation(); fermerChat('${id}', '${email}')" style="background:none;border:none;color:#444;cursor:pointer;font-size:16px;padding:4px;">✕</button>
+            <button onclick="event.stopPropagation(); fermerChat('${id}', '${publicId}')" style="background:none;border:none;color:#444;cursor:pointer;font-size:16px;padding:4px;">✕</button>
         </div>
         <div id="msgs-${id}" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;"></div>
         <div id="filtreMsg-${id}" style="display:none;padding:6px 10px;font-size:11px;color:#ff6b6b;background:#ff444418;border-top:0.5px solid #ff444433;"></div>
         <div style="display:flex;border-top:0.5px solid #ffffff10;padding:8px;">
             <input id="input-${id}" placeholder="Écrire..." style="flex:1;background:#0d0d0d;border:0.5px solid #ffffff15;border-radius:20px;padding:8px 12px;color:#fff;font-size:13px;outline:none;font-family:Inter,sans-serif;">
-            <button onclick="envoyerChatPopup('${email}', '${id}')" style="background:#e8457a;border:none;border-radius:50%;width:34px;height:34px;margin-left:6px;cursor:pointer;font-size:14px;color:#fff;flex-shrink:0;">➤</button>
+            <button onclick="envoyerChatPopup('${publicId}', '${id}')" style="background:#e8457a;border:none;border-radius:50%;width:34px;height:34px;margin-left:6px;cursor:pointer;font-size:14px;color:#fff;flex-shrink:0;">➤</button>
         </div>
     `;
 
     popup.querySelector(`#input-${id}`).addEventListener("keydown", e => {
-        if (e.key === "Enter") envoyerChatPopup(email, id);
+        if (e.key === "Enter") envoyerChatPopup(publicId, id);
     });
 
     document.body.appendChild(popup);
-    openConversations.push(email);
+    openConversations.push(publicId);
 
-    marquerLu(email);
-    loadChatPopup(email, id);
+    loadChatPopup(publicId, id);
 }
 
 // ========================
 // 💬 FERMER CHAT
 // ========================
 
-function fermerChat(id, email) {
+function fermerChat(id, publicId) {
     let el = document.getElementById(id);
     if (el) el.remove();
-    openConversations = openConversations.filter(e => e !== email);
+    openConversations = openConversations.filter(e => e !== publicId);
     openConversations.forEach((e, i) => {
-        let popupId = "chat-" + e.replace(/[@.]/g, "_");
-        let p = document.getElementById(popupId);
+        let p = document.getElementById(chatDomId(e));
         if (p) p.style.right = (90 + i * 310) + "px";
     });
 }
@@ -314,7 +282,7 @@ function togglePopupSize(id) {
 // 💬 ENVOYER MESSAGE
 // ========================
 
-async function envoyerChatPopup(email, id) {
+async function envoyerChatPopup(publicId, id) {
     let input = document.getElementById("input-" + id);
     if (!input) return;
 
@@ -344,7 +312,7 @@ async function envoyerChatPopup(email, id) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ to_email: email, texte: text })
+            body: JSON.stringify({ to_public_id: publicId, texte: text })
         });
 
         const data = await res.json();
@@ -360,7 +328,7 @@ async function envoyerChatPopup(email, id) {
         }
 
         input.value = "";
-        loadChatPopup(email, id);
+        loadChatPopup(publicId, id);
     } catch (err) {
         console.error(err);
     }
@@ -370,16 +338,15 @@ async function envoyerChatPopup(email, id) {
 // 💬 CHARGER MESSAGES
 // ========================
 
-async function loadChatPopup(email, id) {
+async function loadChatPopup(publicId, id) {
     let zone = document.getElementById("msgs-" + id);
     if (!zone) return;
 
-    let user = getUser();
-    let messages = await getChatAsync(email);  // ← passe l'email ici
+    let messages = await getChatAsync(publicId);
 
     zone.innerHTML = "";
     messages.forEach(m => {
-        let isMine = m.from === user.email;
+        let isMine = m.mine;
         let div = document.createElement("div");
         div.style.cssText = `
             max-width: 80%;
@@ -401,18 +368,8 @@ async function loadChatPopup(email, id) {
 // 💬 MARQUER LU
 // ========================
 
-async function marquerLu(email) {
-    let user = getUser();
-    if (!user) return;
-
-    let messages = await getChatAsync();
-    let read = JSON.parse(localStorage.getItem("messages_lus")) || [];
-
-    messages
-        .filter(m => m.from === email && m.to === user.email)
-        .forEach(m => { if (!read.includes(String(m.id))) read.push(String(m.id)); });
-
-    localStorage.setItem("messages_lus", JSON.stringify(read));
+async function marquerLu(publicId) {
+    // Plus de suivi "lu" côté client (reposait sur un endpoint cassé) — no-op.
     updateBadge();
 }
 
@@ -429,9 +386,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     setInterval(() => {
         updateBadge();
-        openConversations.forEach(email => {
-            let id = "chat-" + email.replace(/[@.]/g, "_");
-            loadChatPopup(email, id);
+        openConversations.forEach(publicId => {
+            loadChatPopup(publicId, chatDomId(publicId));
         });
     }, 3000);
 });

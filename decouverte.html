@@ -336,7 +336,7 @@
             <div class="card-body">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
                     <div class="card-name">${escapeHtml(u.pseudo)}, ${u.age || "?"} ans</div>
-                    <button onclick="event.stopPropagation(); ouvrirSignalement('${u.email}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:16px;padding:4px;" title="Signaler">⚠️</button>
+                    <button onclick="event.stopPropagation(); ouvrirSignalement('${u.public_id}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:16px;padding:4px;" title="Signaler">⚠️</button>
                 </div>
                 <div class="card-meta">
                     <span>📍 ${escapeHtml(u.ville || "Ville inconnue")}</span>
@@ -360,14 +360,14 @@
             photo.style.cursor = "pointer";
             photo.addEventListener("click", (e) => {
                 e.stopPropagation();
-                window.location.href = `profil-public.html?email=${encodeURIComponent(u.email)}&source=decouverte`;
+                window.location.href = `profil-public.html?id=${encodeURIComponent(u.public_id)}&source=decouverte`;
             });
         }
         return card;
     }
 
-    function showMatchPopup(email) {
-        let contact = allUsers.find(u => u.email === email);
+    function showMatchPopup(publicId) {
+        let contact = allUsers.find(u => u.public_id === publicId);
         if (!contact) return;
         let overlay = document.createElement("div");
         overlay.style.cssText = `position:fixed;inset:0;background:#00000099;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;animation:fadeIn 0.3s ease;`;
@@ -383,7 +383,7 @@
             </div>
         `;
         document.body.appendChild(overlay);
-        document.getElementById("matchMsgBtn").addEventListener("click", () => { overlay.remove(); ouvrirChat(email); });
+        document.getElementById("matchMsgBtn").addEventListener("click", () => { overlay.remove(); ouvrirChat(publicId); });
         document.getElementById("matchCloseBtn").addEventListener("click", () => overlay.remove());
     }
 
@@ -412,10 +412,10 @@
         const res = await fetch(`${API_URL_DEC}/like`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-            body: JSON.stringify({ vers_email: u.email })
+            body: JSON.stringify({ vers_public_id: u.public_id })
         });
         const data = await res.json();
-        if (data.match) setTimeout(() => showMatchPopup(u.email), 500);
+        if (data.match) setTimeout(() => showMatchPopup(u.public_id), 500);
         animateCard("like");
     }
 
@@ -467,7 +467,7 @@
 
     document.getElementById("btnLike").addEventListener("click", doLike);
     document.getElementById("btnNope").addEventListener("click", doNope);
-    document.getElementById("btnMsg").addEventListener("click", () => { if (users[index]) ouvrirChat(users[index].email); });
+    document.getElementById("btnMsg").addEventListener("click", () => { if (users[index]) ouvrirChat(users[index].public_id); });
 </script>
 </body>
 </html>

@@ -97,10 +97,10 @@
         });
         document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
 
-        async function supprimerConversation(email) {
+        async function supprimerConversation(publicId) {
             if (!confirm('Supprimer cette conversation ?')) return;
             const token = localStorage.getItem('aura_token');
-            await fetch(`${API_URL_MSG}/messages/${encodeURIComponent(email)}`, {
+            await fetch(`${API_URL_MSG}/messages/${encodeURIComponent(publicId)}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
@@ -108,21 +108,11 @@
         }
 
         async function chargerMessages() {
-            let messages = await getChatAsync();
-            let users = await getUsersAsync();
-            let read = JSON.parse(localStorage.getItem("messages_lus")) || [];
-
-            let contacts = [];
-            messages.forEach(m => {
-                let contactEmail = m.from === me.email ? m.to : m.from;
-                if ((m.from === me.email || m.to === me.email) && !contacts.includes(contactEmail)) {
-                    contacts.push(contactEmail);
-                }
-            });
+            let conversations = await getConversationsAsync();
 
             let container = document.getElementById("convList");
 
-            if (contacts.length === 0) {
+            if (conversations.length === 0) {
                 container.innerHTML = `
                     <div class="empty-state">
                         <h2>Aucune conversation 😊</h2>
@@ -132,37 +122,23 @@
                 `;
             } else {
                 container.innerHTML = "";
-                contacts.forEach(email => {
-                    let contact = users.find(u => u.email === email);
-                    if (!contact) return;
-
-                    let conv = messages.filter(m =>
-                        (m.from === me.email && m.to === email) ||
-                        (m.from === email && m.to === me.email)
-                    );
-
-                    let lastMsg = conv[conv.length - 1];
-                    let unreadCount = messages.filter(m =>
-                        m.from === email && m.to === me.email && !read.includes(String(m.id))
-                    ).length;
-                    let time = lastMsg && lastMsg.time ? lastMsg.time : "";
+                conversations.forEach(conv => {
+                    let apercu = conv.last_text ? (conv.last_from_me ? "Toi : " : "") + conv.last_text : "Aucun message";
+                    let time = conv.last_time || "";
 
                     let item = document.createElement("div");
-                    item.className = "conv-item" + (unreadCount > 0 ? " unread" : "");
+                    item.className = "conv-item";
                     item.innerHTML = `
-                        <div class="conv-avatar" onclick="ouvrirChat('${email}')">
-                            ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}">` : "👤"}
+                        <div class="conv-avatar" onclick="ouvrirChat('${conv.public_id}')">
+                            ${safePhotoUrl(conv.photo) ? `<img src="${safePhotoUrl(conv.photo)}">` : "👤"}
                         </div>
-                        <div class="conv-info" onclick="ouvrirChat('${email}')">
-                            <div class="conv-name">${escapeHtml(contact.pseudo)}</div>
-                            <div class="conv-last ${unreadCount > 0 ? "unread-text" : ""}">
-                                ${lastMsg ? (lastMsg.from === me.email ? "Toi : " : "") + escapeHtml(lastMsg.text) : "Aucun message"}
-                            </div>
+                        <div class="conv-info" onclick="ouvrirChat('${conv.public_id}')">
+                            <div class="conv-name">${escapeHtml(conv.pseudo)}</div>
+                            <div class="conv-last">${escapeHtml(apercu)}</div>
                         </div>
                         <div class="conv-right">
-                            <div class="conv-time">${time}</div>
-                            ${unreadCount > 0 ? `<div class="conv-badge">${unreadCount}</div>` : ""}
-                            <button class="btn-supprimer" onclick="supprimerConversation('${email}')" title="Supprimer la conversation">🗑️</button>
+                            <div class="conv-time">${escapeHtml(time)}</div>
+                            <button class="btn-supprimer" onclick="supprimerConversation('${conv.public_id}')" title="Supprimer la conversation">🗑️</button>
                         </div>
                     `;
                     container.appendChild(item);

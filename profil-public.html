@@ -110,7 +110,7 @@
         document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
 
         let params = new URLSearchParams(window.location.search);
-        let email = params.get("email");
+        let publicId = params.get("id");
         let source = params.get("source") || "decouverte";
 
         let page = document.getElementById("pageContent");
@@ -130,126 +130,125 @@
             }, 1200);
         }
 
-        if (!email) {
+        function profilIntrouvable() {
             page.innerHTML = `<div class="not-found"><h2>Profil introuvable 😕</h2><p><a href="decouverte.html" style="color:#e8457a;">Retour à la découverte</a></p></div>`;
-        } else {
-            let users = getUsers();
-            let contact = users.find(u => u.email === email);
+        }
 
-            if (!contact) {
-                page.innerHTML = `<div class="not-found"><h2>Profil introuvable 😕</h2><p><a href="decouverte.html" style="color:#e8457a;">Retour à la découverte</a></p></div>`;
-            } else {
-                let age = contact.naissance
-                    ? new Date().getFullYear() - new Date(contact.naissance).getFullYear()
-                    : "?";
+        async function afficherProfil() {
+            if (!publicId) return profilIntrouvable();
+            const contact = await getProfilAsync(publicId);
+            if (!contact) return profilIntrouvable();
 
-                let likes = getLikes();
-                let dejaLike = likes.find(l => l.de === me.email && l.vers === email);
-                let isMatch = dejaLike && likes.find(l => l.de === email && l.vers === me.email);
+            let age = contact.age != null ? contact.age : "?";
+            let dejaLike = contact.liked;
+            let isMatch = contact.match;
 
-                let interetsHtml = contact.interets
-                    ? contact.interets.split(",").map(i => `<span class="interet-badge">${escapeHtml(i.trim())}</span>`).join("")
-                    : "";
+            let interetsHtml = contact.interets
+                ? contact.interets.split(",").map(i => `<span class="interet-badge">${escapeHtml(i.trim())}</span>`).join("")
+                : "";
 
-                let galerieHtml = "";
-                if (contact.photos && contact.photos.filter(Boolean).length > 0) {
-                    let photosHtml = contact.photos.filter(Boolean).map(src => safePhotoUrl(src))
-                        .filter(Boolean)
-                        .map(src => `<img class="galerie-photo" src="${src}" onclick="ouvrirLightbox('${src}')">`)
-                        .join("");
-                    galerieHtml = `
-                        <div class="galerie">
-                            <div class="galerie-title">📸 Galerie</div>
-                            <div class="galerie-grid">${photosHtml}</div>
-                        </div>
-                    `;
-                }
+            let photosArr = [];
+            try {
+                photosArr = Array.isArray(contact.photos) ? contact.photos
+                    : (typeof contact.photos === "string" && contact.photos.trim() ? JSON.parse(contact.photos) : []);
+            } catch { photosArr = []; }
+            if (!Array.isArray(photosArr)) photosArr = [];
 
-                // Boutons selon contexte
-                let actionsHtml = "";
-                if (source === "decouverte" && !dejaLike) {
-                    actionsHtml = `
-                        <div class="action-row">
-                            <button class="btn-like" id="btnLikePublic">❤️ Liker</button>
-                            <button class="btn-nope" id="btnNope">✕ Passer</button>
-                            <button class="btn-msg" onclick="ouvrirChat('${email}')">💬 Message</button>
-                            <button class="btn-signal" onclick="ouvrirSignalement('${email}')">⚠️</button>
-                        </div>
-                    `;
-                } else {
-                    actionsHtml = `
-                        <div class="action-row" style="grid-template-columns:1fr 1fr 1fr;">
-                            <button class="btn-like" id="btnLikePublic" ${dejaLike ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
-                                ${dejaLike ? "❤️ Liké" : "❤️ Liker"}
-                            </button>
-                            <button class="btn-msg" onclick="ouvrirChat('${email}')">💬 Message</button>
-                            <button class="btn-signal" onclick="ouvrirSignalement('${email}')">⚠️ Signaler</button>
-                        </div>
-                    `;
-                }
-
-                page.innerHTML = `
-                    <div class="profile-card">
-                        <div class="profile-cover">
-                            <a href="javascript:history.back()" class="back-btn">← Retour</a>
-                        </div>
-                        <div class="profile-body">
-                            <div class="profile-photo-wrap">
-                                <img class="profile-photo" src="${safePhotoUrl(contact.photo) || "https://via.placeholder.com/80"}">
-                            </div>
-                            <h1 class="profile-name">${escapeHtml(contact.pseudo)}, ${age} ans</h1>
-                            <div class="profile-meta">
-                                <span>📍 ${escapeHtml(contact.ville || "Ville inconnue")}</span>
-                                ${contact.taille ? `<span>📏 ${escapeHtml(contact.taille)} cm</span>` : ""}
-                                ${contact.profession ? `<span>💼 ${escapeHtml(contact.profession)}</span>` : ""}
-                            </div>
-                            <p class="profile-desc">${escapeHtml(contact.description || "Aucune description.")}</p>
-                            ${contact.recherche ? `<div class="profile-recherche">🎯 Cherche : ${escapeHtml(contact.recherche)}</div>` : ""}
-                            <div class="interets">${interetsHtml}</div>
-                            ${galerieHtml}
-                            ${isMatch ? `<div class="liked-badge">💞 Vous êtes en match !</div>` : ""}
-                            ${dejaLike && !isMatch ? `<div class="liked-badge">❤️ Tu as déjà liké ce profil</div>` : ""}
-                            ${actionsHtml}
-                        </div>
+            let galerieHtml = "";
+            if (photosArr.filter(Boolean).length > 0) {
+                let photosHtml = photosArr.filter(Boolean).map(src => safePhotoUrl(src))
+                    .filter(Boolean)
+                    .map(src => `<img class="galerie-photo" src="${src}" onclick="ouvrirLightbox('${src}')">`)
+                    .join("");
+                galerieHtml = `
+                    <div class="galerie">
+                        <div class="galerie-title">📸 Galerie</div>
+                        <div class="galerie-grid">${photosHtml}</div>
                     </div>
                 `;
+            }
 
-                // Bouton Like
-                let btnLike = document.getElementById("btnLikePublic");
-                if (btnLike && !dejaLike) {
-                    btnLike.addEventListener("click", () => {
-                        let likes = getLikes();
-                        likes.push({ de: me.email, vers: email });
-                        localStorage.setItem("likes", JSON.stringify(likes));
-                        logLike(me.email, email);
+            // Boutons selon contexte
+            let actionsHtml = "";
+            if (source === "decouverte" && !dejaLike) {
+                actionsHtml = `
+                    <div class="action-row">
+                        <button class="btn-like" id="btnLikePublic">❤️ Liker</button>
+                        <button class="btn-nope" id="btnNope">✕ Passer</button>
+                        <button class="btn-msg" onclick="ouvrirChat('${contact.public_id}')">💬 Message</button>
+                        <button class="btn-signal" onclick="ouvrirSignalement('${contact.public_id}')">⚠️</button>
+                    </div>
+                `;
+            } else {
+                actionsHtml = `
+                    <div class="action-row" style="grid-template-columns:1fr 1fr 1fr;">
+                        <button class="btn-like" id="btnLikePublic" ${dejaLike ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
+                            ${dejaLike ? "❤️ Liké" : "❤️ Liker"}
+                        </button>
+                        <button class="btn-msg" onclick="ouvrirChat('${contact.public_id}')">💬 Message</button>
+                        <button class="btn-signal" onclick="ouvrirSignalement('${contact.public_id}')">⚠️ Signaler</button>
+                    </div>
+                `;
+            }
 
-                        let isMatch = likes.find(l => l.de === email && l.vers === me.email);
+            page.innerHTML = `
+                <div class="profile-card">
+                    <div class="profile-cover">
+                        <a href="javascript:history.back()" class="back-btn">← Retour</a>
+                    </div>
+                    <div class="profile-body">
+                        <div class="profile-photo-wrap">
+                            <img class="profile-photo" src="${safePhotoUrl(contact.photo) || "https://via.placeholder.com/80"}">
+                        </div>
+                        <h1 class="profile-name">${escapeHtml(contact.pseudo)}, ${age} ans</h1>
+                        <div class="profile-meta">
+                            <span>📍 ${escapeHtml(contact.ville || "Ville inconnue")}</span>
+                            ${contact.taille ? `<span>📏 ${escapeHtml(contact.taille)} cm</span>` : ""}
+                            ${contact.profession ? `<span>💼 ${escapeHtml(contact.profession)}</span>` : ""}
+                        </div>
+                        <p class="profile-desc">${escapeHtml(contact.description || "Aucune description.")}</p>
+                        ${contact.recherche ? `<div class="profile-recherche">🎯 Cherche : ${escapeHtml(contact.recherche)}</div>` : ""}
+                        <div class="interets">${interetsHtml}</div>
+                        ${galerieHtml}
+                        ${isMatch ? `<div class="liked-badge">💞 Vous êtes en match !</div>` : ""}
+                        ${dejaLike && !isMatch ? `<div class="liked-badge">❤️ Tu as déjà liké ce profil</div>` : ""}
+                        ${actionsHtml}
+                    </div>
+                </div>
+            `;
 
-                        if (source === "decouverte") {
-                            afficherToast(isMatch ? "💞 C'est un match !" : "❤️ Liké !", isMatch ? "like" : "like");
-                        } else {
-                            btnLike.textContent = "❤️ Liké";
-                            btnLike.disabled = true;
-                            btnLike.style.opacity = "0.5";
-                            if (isMatch) {
-                                let badge = document.createElement("div");
-                                badge.className = "liked-badge";
-                                badge.textContent = "💞 C'est un match !";
-                                btnLike.parentElement.insertAdjacentElement("beforebegin", badge);
-                            }
+            // Bouton Like → API
+            let btnLike = document.getElementById("btnLikePublic");
+            if (btnLike && !dejaLike) {
+                btnLike.addEventListener("click", async () => {
+                    const data = await saveLike(contact.public_id);
+                    const matched = !!(data && data.match);
+                    if (source === "decouverte") {
+                        afficherToast(matched ? "💞 C'est un match !" : "❤️ Liké !", "like");
+                    } else {
+                        btnLike.textContent = "❤️ Liké";
+                        btnLike.disabled = true;
+                        btnLike.style.opacity = "0.5";
+                        if (matched) {
+                            let badge = document.createElement("div");
+                            badge.className = "liked-badge";
+                            badge.textContent = "💞 C'est un match !";
+                            btnLike.parentElement.insertAdjacentElement("beforebegin", badge);
                         }
-                    });
-                }
+                    }
+                });
+            }
 
-                // Bouton Passer
-                let btnNope = document.getElementById("btnNope");
-                if (btnNope) {
-                    btnNope.addEventListener("click", () => {
-                        afficherToast("✕ Passé", "nope");
-                    });
-                }
+            // Bouton Passer
+            let btnNope = document.getElementById("btnNope");
+            if (btnNope) {
+                btnNope.addEventListener("click", () => {
+                    afficherToast("✕ Passé", "nope");
+                });
             }
         }
+
+        afficherProfil();
 
         function ouvrirLightbox(src) {
             const safeSrc = safePhotoUrl(src);
