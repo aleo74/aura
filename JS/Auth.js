@@ -2,8 +2,12 @@
 // 🧠 STORAGE SAFE
 // ========================
 
+const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
+
 function getUser() {
-    return JSON.parse(localStorage.getItem("connecte"));
+    try {
+        return JSON.parse(localStorage.getItem("aura_user")) || JSON.parse(localStorage.getItem("connecte"));
+    } catch { return null; }
 }
 
 function getUsers() {
@@ -16,18 +20,6 @@ function getLikes() {
 
 function getChat() {
     return JSON.parse(localStorage.getItem("chat_messages")) || [];
-}
-
-// ========================
-// 🔐 HASHAGE
-// ========================
-
-async function hasherMotDePasse(motdepasse) {
-    let encoder = new TextEncoder();
-    let data = encoder.encode(motdepasse);
-    let hash = await crypto.subtle.digest("SHA-256", data);
-    let hashArray = Array.from(new Uint8Array(hash));
-    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 // ========================
@@ -58,44 +50,42 @@ if (formInscription) {
             motdepasse,
             naissance,
             ville: sanitize(ville),
-            taille: document.getElementById("taille") ? document.getElementById("taille").value : "",
-            questionSecrete: document.getElementById("questionSecrete") ? document.getElementById("questionSecrete").value : "",
-            reponseSecrete: document.getElementById("reponseSecrete") ? document.getElementById("reponseSecrete").value.toLowerCase() : "",
             sexe: document.getElementById("sexe") ? document.getElementById("sexe").value : "",
             recherche: document.getElementById("recherche") ? document.getElementById("recherche").value : "",
             profession: sanitize(document.getElementById("profession") ? document.getElementById("profession").value : ""),
             interets: sanitize(document.getElementById("interets") ? document.getElementById("interets").value : ""),
             description: sanitize(document.getElementById("description") ? document.getElementById("description").value : ""),
-            photo: "",
-            photos: []
         };
 
         async function finaliserInscription() {
-            let result = await apiInscription(userData);
-            if (result.erreur) return afficherErreur("❌ " + result.erreur);
-            logInscription(userData);
-            afficherSucces("✅ Compte créé ! Redirection...");
-            setTimeout(() => window.location.href = "connexion.html", 1500);
+            try {
+                const res = await fetch(`${API_URL}/inscription`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        pseudo: userData.pseudo,
+                        email: userData.email,
+                        motdepasse: userData.motdepasse,
+                        naissance: userData.naissance,
+                        ville: userData.ville,
+                        sexe: userData.sexe,
+                        recherche: userData.recherche
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) return afficherErreur("❌ " + (data.error || 'Erreur inscription'));
+                afficherSucces("✅ Compte créé ! Redirection...");
+                setTimeout(() => window.location.href = "connexion.html", 1500);
+            } catch (err) {
+                afficherErreur("❌ Erreur réseau");
+            }
         }
 
-        let photoFile = document.getElementById("photo").files[0];
+        let photoFile = document.getElementById("photo") ? document.getElementById("photo").files[0] : null;
         if (photoFile) {
             let reader = new FileReader();
             reader.onload = async (ev) => {
                 userData.photo = ev.target.result;
-
-                let photo2 = document.getElementById("photo2") ? document.getElementById("photo2").files[0] : null;
-                let photo3 = document.getElementById("photo3") ? document.getElementById("photo3").files[0] : null;
-
-                let extraPhotos = [];
-                let promises = [photo2, photo3].filter(Boolean).map(f => new Promise(resolve => {
-                    let r = new FileReader();
-                    r.onload = ev2 => { extraPhotos.push(ev2.target.result); resolve(); };
-                    r.readAsDataURL(f);
-                }));
-                await Promise.all(promises);
-                userData.photos = extraPhotos;
-
                 await finaliserInscription();
             };
             reader.readAsDataURL(photoFile);
@@ -125,28 +115,37 @@ if (formConnexion) {
         let email = document.getElementById("emailConnexion").value.trim();
         let mdp = document.getElementById("motdepasseConnexion").value;
 
-        let result = await apiConnexion(email, mdp);
+        try {
+            const res = await fetch(`${API_URL}/connexion`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, motdepasse: mdp })
+            });
+            const data = await res.json();
 
-        if (result.erreur) {
-            tentatives++;
-            logConnexion(email, false);
-            if (tentatives >= 5) {
-                blockedUntil = new Date(new Date().getTime() + 30000);
-                tentatives = 0;
-                return afficherErreur("🔒 5 tentatives échouées. Bloqué 30 secondes.");
+            if (!res.ok) {
+                tentatives++;
+                if (tentatives >= 5) {
+                    blockedUntil = new Date(new Date().getTime() + 30000);
+                    tentatives = 0;
+                    return afficherErreur("🔒 5 tentatives échouées. Bloqué 30 secondes.");
+                }
+                return afficherErreur(`❌ ${data.error || 'Erreur connexion'} (${tentatives}/5 tentatives)`);
             }
-            return afficherErreur(`❌ ${result.erreur} (${tentatives}/5 tentatives)`);
+
+            tentatives = 0;
+            blockedUntil = null;
+
+            localStorage.setItem("aura_token", data.token);
+            localStorage.setItem("aura_user", JSON.stringify(data.user));
+            localStorage.setItem("connecte", JSON.stringify(data.user));
+            localStorage.setItem("session_expiry", new Date().getTime() + 86400000);
+
+            window.location.href = "profil.html";
+
+        } catch (err) {
+            afficherErreur("❌ Erreur réseau");
         }
-
-        tentatives = 0;
-        blockedUntil = null;
-        logConnexion(email, true);
-
-        localStorage.setItem("connecte", JSON.stringify(result.user));
-        localStorage.setItem("token", result.token);
-        localStorage.setItem("session_expiry", new Date().getTime() + 86400000);
-
-        window.location.href = "profil.html";
     });
 }
 
@@ -157,17 +156,13 @@ if (formConnexion) {
 let btnDeco = document.getElementById("deconnexion");
 if (btnDeco) {
     btnDeco.addEventListener("click", () => {
-        localStorage.removeItem("connecte");
-        localStorage.removeItem("token");
-        localStorage.removeItem("session_expiry");
+        localStorage.clear();
         window.location.href = "index.html";
     });
 }
 
 function deconnexion() {
-    localStorage.removeItem("connecte");
-    localStorage.removeItem("token");
-    localStorage.removeItem("session_expiry");
+    localStorage.clear();
     window.location.href = "index.html";
 }
 
@@ -179,9 +174,7 @@ function deconnexion() {
     let user = getUser();
     let expiry = localStorage.getItem("session_expiry");
     if (user && expiry && new Date().getTime() > expiry) {
-        localStorage.removeItem("connecte");
-        localStorage.removeItem("token");
-        localStorage.removeItem("session_expiry");
+        localStorage.clear();
         window.location.href = "connexion.html";
     }
 })();
