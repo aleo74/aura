@@ -44,17 +44,19 @@ if (formInscription) {
         if (!/[0-9]/.test(motdepasse)) return afficherErreur("🔒 Ton mot de passe doit contenir au moins un chiffre.");
 
         let userData = {
-            pseudo: sanitize(pseudo),
-            email,
-            motdepasse,
-            naissance,
-            ville: sanitize(ville),
-            sexe: document.getElementById("sexe") ? document.getElementById("sexe").value : "",
-            recherche: document.getElementById("recherche") ? document.getElementById("recherche").value : "",
-            profession: sanitize(document.getElementById("profession") ? document.getElementById("profession").value : ""),
-            interets: sanitize(document.getElementById("interets") ? document.getElementById("interets").value : ""),
-            description: sanitize(document.getElementById("description") ? document.getElementById("description").value : ""),
-        };
+    pseudo: sanitize(pseudo),
+    email,
+    motdepasse,
+    naissance,
+    ville: sanitize(ville),
+    sexe: document.getElementById("sexe") ? document.getElementById("sexe").value : "",
+    recherche: document.getElementById("recherche") ? document.getElementById("recherche").value : "",
+    profession: sanitize(document.getElementById("profession") ? document.getElementById("profession").value : ""),
+    interets: sanitize(document.getElementById("interets") ? document.getElementById("interets").value : ""),
+    description: sanitize(document.getElementById("description") ? document.getElementById("description").value : ""),
+    questionSecrete: document.getElementById("questionSecrete") ? document.getElementById("questionSecrete").value : "",
+    reponseSecrete: document.getElementById("reponseSecrete") ? document.getElementById("reponseSecrete").value.toLowerCase() : "",
+};
 
         async function finaliserInscription() {
     try {
