@@ -9,12 +9,16 @@ const cors      = require('cors');
 const dotenv    = require('dotenv');
 const crypto    = require('crypto');
 const rateLimit = require('express-rate-limit');
+const helmet    = require('helmet');
 dotenv.config();
 
 const app = express();
 
 // Derrière le proxy Render : nécessaire pour obtenir la vraie IP (rate limiting)
 app.set('trust proxy', 1);
+
+// En-têtes de sécurité (API JSON : HSTS, noSniff, frameguard, etc.)
+app.use(helmet());
 
 // ─── CORS : liste blanche d'origines ─────────────────────────
 // Définir ALLOWED_ORIGINS="https://mon-front,https://autre" en prod pour verrouiller.
@@ -57,6 +61,28 @@ const db = mysql.createPool({
   enableKeepAlive: true,
   keepAliveInitialDelay: 0
 });
+
+// ─── Validation des entrées ──────────────────────────────────
+const SEXES      = ['Homme', 'Femme', 'Autre'];
+const RECHERCHES = ['Relation', 'Amitié', 'Discussion'];
+const SEEK_GENRES = ['ALL', 'Homme', 'Femme', 'Autre'];
+
+function isEmail(s) {
+  return typeof s === 'string' && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+function isStrongPassword(s) {
+  return typeof s === 'string' && s.length >= 8 && /[A-Z]/.test(s) && /[0-9]/.test(s);
+}
+function ageDepuisNaissance(naissance) {
+  if (!naissance) return null;
+  const d = new Date(naissance);
+  if (isNaN(d.getTime())) return null;
+  const now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+  return age;
+}
 
 // ─── Filtre mots interdits ───────────────────────────────────
 const MOTS_INTERDITS = [
@@ -156,6 +182,16 @@ app.post('/api/admin/login', authLimiter, async (req, res) => {
 app.post('/api/inscription', authLimiter, async (req, res) => {
   const { pseudo, email, motdepasse, naissance, ville, sexe, recherche, questionSecrete, reponseSecrete } = req.body;
   if (!email || !motdepasse || !pseudo) return res.status(400).json({ error: 'Pseudo, email et mot de passe requis.' });
+  if (!isEmail(email)) return res.status(400).json({ error: 'Adresse email invalide.' });
+  if (!isStrongPassword(motdepasse)) return res.status(400).json({ error: 'Mot de passe trop faible (8 caractères, 1 majuscule, 1 chiffre).' });
+  const pseudoTrim = String(pseudo).trim();
+  if (pseudoTrim.length < 2 || pseudoTrim.length > 40) return res.status(400).json({ error: 'Pseudo invalide (2 à 40 caractères).' });
+  const age = ageDepuisNaissance(naissance);
+  if (age === null) return res.status(400).json({ error: 'Date de naissance invalide.' });
+  if (age < 18) return res.status(400).json({ error: 'Vous devez avoir au moins 18 ans.' });
+  if (sexe && !SEXES.includes(sexe)) return res.status(400).json({ error: 'Valeur « sexe » invalide.' });
+  if (recherche && !RECHERCHES.includes(recherche)) return res.status(400).json({ error: 'Valeur « recherche » invalide.' });
+  if (ville && String(ville).length > 80) return res.status(400).json({ error: 'Ville trop longue.' });
   try {
     const [rows] = await db.promise().query('SELECT id FROM utilisateurs WHERE email = ?', [email]);
     if (rows.length > 0) return res.status(409).json({ error: 'Email déjà utilisé.' });
@@ -212,7 +248,15 @@ app.put('/api/user/:email', authenticateToken, async (req, res) => {
   const { email } = req.params;
   if (email !== req.user.email) return res.status(403).json({ error: 'Action non autorisée.' });
   const { pseudo, ville, description, profession, interets, taille, photo, photos } = req.body;
-  const tailleVal = taille && taille !== '' ? parseInt(taille) : null;
+  if (pseudo !== undefined && (String(pseudo).trim().length < 2 || String(pseudo).trim().length > 40))
+    return res.status(400).json({ error: 'Pseudo invalide (2 à 40 caractères).' });
+  if (ville && String(ville).length > 80)            return res.status(400).json({ error: 'Ville trop longue.' });
+  if (description && String(description).length > 1000) return res.status(400).json({ error: 'Description trop longue (1000 max).' });
+  if (profession && String(profession).length > 80)  return res.status(400).json({ error: 'Profession trop longue.' });
+  if (interets && String(interets).length > 300)     return res.status(400).json({ error: 'Liste d\'intérêts trop longue.' });
+  let tailleVal = taille && taille !== '' ? parseInt(taille) : null;
+  if (tailleVal !== null && (isNaN(tailleVal) || tailleVal < 100 || tailleVal > 250))
+    return res.status(400).json({ error: 'Taille invalide (100 à 250 cm).' });
   try {
     await db.promise().query(
       `UPDATE utilisateurs SET pseudo=?, ville=?, description=?, profession=?, interets=?, taille=?, photo=?, photos=? WHERE email=?`,
@@ -267,6 +311,9 @@ app.post('/api/message', authenticateToken, async (req, res) => {
   const from_email = req.user.email;
   if (!to_email || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
   if (to_email === from_email) return res.status(400).json({ error: 'Action invalide.' });
+  if (typeof texte !== 'string' || texte.trim().length === 0 || texte.length > 2000) {
+    return res.status(400).json({ error: 'Message invalide (2000 caractères max).' });
+  }
   if (contientMotInterdit(texte)) {
     return res.status(400).json({ error: 'Votre message contient des termes inappropriés.', interdit: true });
   }
@@ -538,10 +585,23 @@ app.delete('/api/messages/:email', authenticateToken, async (req, res) => {
 // Mettre à jour la géolocalisation
 app.put('/api/user/geo', authenticateToken, async (req, res) => {
   const { lat, lon, seek_genre, seek_age_min, seek_age_max, seek_radius_km } = req.body;
+  if (lat !== undefined && lat !== null && (typeof lat !== 'number' || lat < -90 || lat > 90))
+    return res.status(400).json({ error: 'Latitude invalide.' });
+  if (lon !== undefined && lon !== null && (typeof lon !== 'number' || lon < -180 || lon > 180))
+    return res.status(400).json({ error: 'Longitude invalide.' });
+  if (seek_genre && !SEEK_GENRES.includes(seek_genre))
+    return res.status(400).json({ error: 'Critère de genre invalide.' });
+  const ageMin = seek_age_min || 18;
+  const ageMax = seek_age_max || 99;
+  if (ageMin < 18 || ageMax > 120 || ageMin > ageMax)
+    return res.status(400).json({ error: 'Tranche d\'âge invalide (18 min).' });
+  const radius = seek_radius_km || 50;
+  if (radius < 1 || radius > 20000)
+    return res.status(400).json({ error: 'Rayon invalide.' });
   try {
     await db.promise().query(
       `UPDATE utilisateurs SET lat=?, lon=?, seek_genre=?, seek_age_min=?, seek_age_max=?, seek_radius_km=? WHERE email=?`,
-      [lat, lon, seek_genre || 'ALL', seek_age_min || 18, seek_age_max || 99, seek_radius_km || 50, req.user.email]
+      [lat, lon, seek_genre || 'ALL', ageMin, ageMax, radius, req.user.email]
     );
     res.json({ message: 'Géolocalisation mise à jour.' });
   } catch (err) {
