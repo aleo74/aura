@@ -154,7 +154,7 @@ app.post('/api/connexion', async (req, res) => {
 app.get('/api/users', authenticateToken, async (req, res) => {
   try {
     const [rows] = await db.promise().query(
-      `SELECT id, pseudo, ville, sexe, recherche, profession, interets, description, photo, photos, taille, naissance FROM utilisateurs WHERE email != ?`,
+      `SELECT id, email, pseudo, ville, sexe, recherche, profession, interets, description, photo, photos, taille, naissance FROM utilisateurs WHERE email != ?`,
       [req.user.email]
     );
     res.json(rows);
