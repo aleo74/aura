@@ -15,8 +15,24 @@
         .page { max-width: 480px; margin: 3rem auto; padding: 0 1.5rem; position: relative; z-index: 2; }
         .page-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -1px; margin-bottom: 0.5rem; }
         .page-title em { color: #e8457a; font-style: normal; }
-        .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; }
+        .page-sub { font-size: 13px; color: #555; margin-bottom: 1.5rem; }
+
+        /* Barre de progression */
+        .progress-wrap { margin-bottom: 2rem; }
+        .progress-steps { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .progress-step { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .step-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 0.5px solid #ffffff20; background: #161616; color: #444; transition: all 0.3s; }
+        .step-circle.active { background: #e8457a; border-color: #e8457a; color: #fff; }
+        .step-circle.done { background: #e8457a22; border-color: #e8457a44; color: #e8457a; }
+        .step-label { font-size: 10px; color: #444; letter-spacing: 0.3px; }
+        .step-label.active { color: #e8457a; }
+        .progress-bar { height: 3px; background: #ffffff10; border-radius: 3px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #e8457a; border-radius: 3px; transition: width 0.4s ease; }
+        .progress-line { flex: 1; height: 1px; background: #ffffff10; margin: 0 8px; margin-bottom: 16px; }
+        .progress-line.done { background: #e8457a44; }
+
         .form-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 2rem; }
+        .step-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: #e8457a; margin-bottom: 1.5rem; letter-spacing: 0.5px; }
         .form-group { margin-bottom: 1.2rem; }
         label { display: block; font-size: 12px; color: #666; letter-spacing: 0.5px; margin-bottom: 6px; }
         input, select, textarea { width: 100%; background: #0d0d0d; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 12px 14px; color: #fff; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
@@ -25,9 +41,10 @@
         select option { background: #161616; }
         textarea { resize: vertical; min-height: 80px; }
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .divider { font-size: 11px; color: #333; text-align: center; margin: 1.5rem 0; letter-spacing: 1px; text-transform: uppercase; }
         .btn-primary { width: 100%; background: #e8457a; color: #fff; border: none; border-radius: 10px; padding: 14px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.1s; margin-top: 0.5rem; }
         .btn-primary:hover { background: #d63d6e; transform: translateY(-1px); }
+        .btn-secondary { width: 100%; background: transparent; color: #666; border: 0.5px solid #ffffff20; border-radius: 10px; padding: 14px; font-family: 'Inter', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.2s; margin-top: 8px; }
+        .btn-secondary:hover { border-color: #ffffff40; color: #fff; }
         .login-link { text-align: center; margin-top: 1.5rem; font-size: 13px; color: #444; }
         .login-link a { color: #e8457a; text-decoration: none; }
         .photos-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -40,6 +57,8 @@
         .photo-slot span { color: #e8457a; }
         .photo-slot.main-slot { border-color: #e8457a44; background: #1a0d12; }
         .secret-info { font-size: 11px; color: #444; margin-top: 6px; line-height: 1.5; }
+        .step { display: none; }
+        .step.active { display: block; }
     </style>
 </head>
 <body>
@@ -51,136 +70,211 @@
     <div class="page">
         <h1 class="page-title">Crée ton <em>profil</em></h1>
         <p class="page-sub">2 minutes suffisent pour commencer.</p>
+
+        <!-- Barre de progression -->
+        <div class="progress-wrap">
+            <div class="progress-steps">
+                <div class="progress-step">
+                    <div class="step-circle active" id="circle1">1</div>
+                    <div class="step-label active" id="label1">Infos</div>
+                </div>
+                <div class="progress-line" id="line1"></div>
+                <div class="progress-step">
+                    <div class="step-circle" id="circle2">2</div>
+                    <div class="step-label" id="label2">Profil</div>
+                </div>
+                <div class="progress-line" id="line2"></div>
+                <div class="progress-step">
+                    <div class="step-circle" id="circle3">3</div>
+                    <div class="step-label" id="label3">Photos</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 33%"></div>
+            </div>
+        </div>
+
         <div class="form-card">
             <form id="formInscription">
-                <div class="form-group">
-                    <label>Pseudo</label>
-                    <input type="text" id="pseudo" placeholder="Comment tu veux être appelé ?" required>
+
+                <!-- ÉTAPE 1 -->
+                <div class="step active" id="step1">
+                    <div class="step-title">👤 Informations de base</div>
+                    <div class="form-group">
+                        <label>Pseudo</label>
+                        <input type="text" id="pseudo" placeholder="Comment tu veux être appelé ?">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="email" placeholder="ton@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label>Mot de passe</label>
+                            <input type="password" id="motdepasse" placeholder="••••••••">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Date de naissance</label>
+                            <input type="date" id="naissance">
+                        </div>
+                        <div class="form-group">
+                            <label>Ville</label>
+                            <input type="text" id="ville" placeholder="Paris...">
+                        </div>
+                    </div>
+                    <button type="button" class="btn-primary" onclick="allerEtape(2)">Suivant →</button>
                 </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" id="email" placeholder="ton@email.com" required>
+
+                <!-- ÉTAPE 2 -->
+                <div class="step" id="step2">
+                    <div class="step-title">✨ Ton profil</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Je suis</label>
+                            <select id="sexe">
+                                <option value="">Choisir...</option>
+                                <option>Homme</option>
+                                <option>Femme</option>
+                                <option>Autre</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Je cherche</label>
+                            <select id="recherche">
+                                <option value="">Choisir...</option>
+                                <option>Relation</option>
+                                <option>Amitié</option>
+                                <option>Discussion</option>
+                            </select>
+                        </div>
                     </div>
                     <div class="form-group">
-                        <label>Mot de passe</label>
-                        <input type="password" id="motdepasse" placeholder="••••••••" required>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Date de naissance</label>
-                        <input type="date" id="naissance" required>
+                        <label>Taille (cm)</label>
+                        <input type="number" id="taille" placeholder="175" min="100" max="250">
                     </div>
                     <div class="form-group">
-                        <label>Ville</label>
-                        <input type="text" id="ville" placeholder="Paris..." required>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Je suis</label>
-                        <select id="sexe">
-                            <option value="">Choisir...</option>
-                            <option>Homme</option>
-                            <option>Femme</option>
-                            <option>Autre</option>
+                        <label>Question secrète</label>
+                        <select id="questionSecrete">
+                            <option value="">Choisir une question...</option>
+                            <option>Quel est le prénom de ta mère ?</option>
+                            <option>Quel est le nom de ton premier animal ?</option>
+                            <option>Quelle est ta ville de naissance ?</option>
+                            <option>Quel est le prénom de ton meilleur ami d'enfance ?</option>
+                            <option>Quel était le nom de ton école primaire ?</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Je cherche</label>
-                        <select id="recherche">
-                            <option value="">Choisir...</option>
-                            <option>Relation</option>
-                            <option>Amitié</option>
-                            <option>Discussion</option>
-                        </select>
+                        <label>Réponse secrète</label>
+                        <input type="text" id="reponseSecrete" placeholder="Ta réponse...">
+                        <p class="secret-info">🔒 Retiens bien ta réponse, elle te permettra de récupérer ton mot de passe.</p>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label>Taille (cm)</label>
-                    <input type="number" id="taille" placeholder="175" min="100" max="250">
-                </div>
-
-                <div class="divider">sécurité</div>
-
-                <div class="form-group">
-                    <label>Question secrète</label>
-                    <select id="questionSecrete" required>
-                        <option value="">Choisir une question...</option>
-                        <option>Quel est le prénom de ta mère ?</option>
-                        <option>Quel est le nom de ton premier animal ?</option>
-                        <option>Quelle est ta ville de naissance ?</option>
-                        <option>Quel est le prénom de ton meilleur ami d'enfance ?</option>
-                        <option>Quel était le nom de ton école primaire ?</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Réponse secrète</label>
-                    <input type="text" id="reponseSecrete" placeholder="Ta réponse..." required>
-                    <p class="secret-info">🔒 Retiens bien ta réponse, elle te permettra de récupérer ton mot de passe.</p>
+                    <div class="form-group">
+                        <label>Profession</label>
+                        <input type="text" id="profession" placeholder="Ce que tu fais dans la vie...">
+                    </div>
+                    <div class="form-group">
+                        <label>Centres d'intérêt</label>
+                        <input type="text" id="interets" placeholder="Sport, musique, voyage...">
+                    </div>
+                    <div class="form-group">
+                        <label>Décris-toi en quelques mots</label>
+                        <textarea id="description" placeholder="Qui es-tu vraiment ?"></textarea>
+                    </div>
+                    <button type="button" class="btn-primary" onclick="allerEtape(3)">Suivant →</button>
+                    <button type="button" class="btn-secondary" onclick="allerEtape(1)">← Retour</button>
                 </div>
 
-                <div class="divider">optionnel</div>
-
-                <div class="form-group">
-                    <label>Profession</label>
-                    <input type="text" id="profession" placeholder="Ce que tu fais dans la vie...">
-                </div>
-                <div class="form-group">
-                    <label>Centres d'intérêt</label>
-                    <input type="text" id="interets" placeholder="Sport, musique, voyage...">
-                </div>
-                <div class="form-group">
-                    <label>Décris-toi en quelques mots</label>
-                    <textarea id="description" placeholder="Qui es-tu vraiment ?"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label>Photos (max 3) — La première est ta photo principale</label>
-                    <div class="photos-grid">
-                        <div class="photo-slot main-slot" onclick="document.getElementById('photo').click()">
-                            <input type="file" id="photo" accept="image/*">
-                            <img id="preview0">
-                            <div class="slot-icon">📷</div>
-                            <p><span>Principale</span></p>
-                        </div>
-                        <div class="photo-slot" onclick="document.getElementById('photo2').click()">
-                            <input type="file" id="photo2" accept="image/*">
-                            <img id="preview1">
-                            <div class="slot-icon">➕</div>
-                            <p><span>Photo 2</span></p>
-                        </div>
-                        <div class="photo-slot" onclick="document.getElementById('photo3').click()">
-                            <input type="file" id="photo3" accept="image/*">
-                            <img id="preview2">
-                            <div class="slot-icon">➕</div>
-                            <p><span>Photo 3</span></p>
+                <!-- ÉTAPE 3 -->
+                <div class="step" id="step3">
+                    <div class="step-title">📷 Tes photos</div>
+                    <div class="form-group">
+                        <label>Photos (max 3) — La première est ta photo principale</label>
+                        <div class="photos-grid">
+                            <div class="photo-slot main-slot" onclick="document.getElementById('photo').click()">
+                                <input type="file" id="photo" accept="image/*">
+                                <img id="preview0">
+                                <div class="slot-icon">📷</div>
+                                <p><span>Principale</span></p>
+                            </div>
+                            <div class="photo-slot" onclick="document.getElementById('photo2').click()">
+                                <input type="file" id="photo2" accept="image/*">
+                                <img id="preview1">
+                                <div class="slot-icon">➕</div>
+                                <p><span>Photo 2</span></p>
+                            </div>
+                            <div class="photo-slot" onclick="document.getElementById('photo3').click()">
+                                <input type="file" id="photo3" accept="image/*">
+                                <img id="preview2">
+                                <div class="slot-icon">➕</div>
+                                <p><span>Photo 3</span></p>
+                            </div>
                         </div>
                     </div>
+                    <button type="submit" class="btn-primary">Créer mon compte →</button>
+                    <button type="button" class="btn-secondary" onclick="allerEtape(2)">← Retour</button>
                 </div>
 
-                <button type="submit" class="btn-primary">Créer mon compte →</button>
             </form>
         </div>
         <p class="login-link">Déjà un compte ? <a href="connexion.html">Se connecter</a></p>
     </div>
 
-    <footer style="text-align:center;padding:1.5rem;border-top:0.5px solid #ffffff08;font-size:12px;color:#333;position:relative;z-index:2;">
-        © 2025 Aura — 
-        <a href="mentions-legales.html" style="color:#555;text-decoration:none;">Mentions légales</a> · 
-        <a href="confidentialite.html" style="color:#555;text-decoration:none;">Confidentialité</a> · 
-        <a href="mailto:aura.contact@gmail.com" style="color:#555;text-decoration:none;">Contact</a>
-    </footer>
-
-    <script type="module" src="JS/api.js"></script>
-<script src="JS/Storage.js"></script>
+    <script src="JS/Storage.js"></script>
     <script src="JS/logs.js"></script>
     <script src="JS/cookies.js"></script>
     <script src="JS/Auth.js"></script>
     <script src="JS/ville.js"></script>
     <script>
         initAutocompletionVille("ville");
+
+        function allerEtape(n) {
+            // Validation étape 1
+            if (n === 2) {
+                const pseudo = document.getElementById("pseudo").value.trim();
+                const email = document.getElementById("email").value.trim();
+                const mdp = document.getElementById("motdepasse").value;
+                const naissance = document.getElementById("naissance").value;
+                const ville = document.getElementById("ville").value.trim();
+                if (!pseudo) return alert("Entre ton pseudo !");
+                if (!email) return alert("Entre ton email !");
+                if (!mdp || mdp.length < 8) return alert("Mot de passe trop court (8 caractères min) !");
+                if (!/[A-Z]/.test(mdp)) return alert("Le mot de passe doit contenir une majuscule !");
+                if (!/[0-9]/.test(mdp)) return alert("Le mot de passe doit contenir un chiffre !");
+                if (!naissance) return alert("Entre ta date de naissance !");
+                const age = new Date().getFullYear() - new Date(naissance).getFullYear();
+                if (age < 18) return alert("Tu dois avoir au moins 18 ans !");
+                if (!ville) return alert("Entre ta ville !");
+            }
+
+            // Masquer toutes les étapes
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + n).classList.add('active');
+
+            // Mettre à jour les cercles
+            for (let i = 1; i <= 3; i++) {
+                const circle = document.getElementById('circle' + i);
+                const label = document.getElementById('label' + i);
+                circle.classList.remove('active', 'done');
+                label.classList.remove('active');
+                if (i < n) { circle.classList.add('done'); circle.textContent = '✓'; }
+                else if (i === n) { circle.classList.add('active'); circle.textContent = i; label.classList.add('active'); }
+                else { circle.textContent = i; }
+            }
+
+            // Mettre à jour les lignes
+            for (let i = 1; i <= 2; i++) {
+                const line = document.getElementById('line' + i);
+                line.classList.toggle('done', i < n);
+            }
+
+            // Mettre à jour la barre
+            const pct = n === 1 ? 33 : n === 2 ? 66 : 100;
+            document.getElementById('progressFill').style.width = pct + '%';
+
+            window.scrollTo(0, 0);
+        }
 
         ['photo', 'photo2', 'photo3'].forEach((id, i) => {
             document.getElementById(id).addEventListener("change", (e) => {
