@@ -455,6 +455,22 @@ app.post('/api/admin/valider/:id', authenticateAdmin, async (req, res) => {
   }
 });
 
+// Supprimer une conversation
+app.delete('/api/messages/:email', authenticateToken, async (req, res) => {
+  const { email } = req.params;
+  const meEmail = req.user.email;
+  try {
+    await db.promise().query(
+      `DELETE FROM messages WHERE (from_email = ? AND to_email = ?) OR (from_email = ? AND to_email = ?)`,
+      [meEmail, email, email, meEmail]
+    );
+    res.json({ message: 'Conversation supprimée.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
 // ─── Démarrage ───────────────────────────────────────────────
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {

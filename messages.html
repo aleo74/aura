@@ -30,18 +30,20 @@
         .page-title em { color: #e8457a; font-style: normal; }
         .page-sub { font-size: 13px; color: #555; margin-bottom: 2rem; }
         .conv-list { display: flex; flex-direction: column; gap: 8px; }
-        .conv-item { background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+        .conv-item { background: #161616; border: 0.5px solid #ffffff15; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; transition: border-color 0.2s, background 0.2s; position: relative; }
         .conv-item:hover { border-color: #e8457a44; background: #1a1118; }
         .conv-item.unread { border-color: #e8457a33; }
-        .conv-avatar { width: 48px; height: 48px; border-radius: 50%; background: #e8457a22; border: 0.5px solid #e8457a44; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; overflow: hidden; }
+        .conv-avatar { width: 48px; height: 48px; border-radius: 50%; background: #e8457a22; border: 0.5px solid #e8457a44; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; overflow: hidden; cursor: pointer; }
         .conv-avatar img { width: 100%; height: 100%; object-fit: cover; }
-        .conv-info { flex: 1; min-width: 0; }
+        .conv-info { flex: 1; min-width: 0; cursor: pointer; }
         .conv-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 3px; color: #fff; }
         .conv-last { font-size: 12px; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .conv-last.unread-text { color: #888; }
         .conv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
         .conv-time { font-size: 11px; color: #333; }
         .conv-badge { background: #e8457a; color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .btn-supprimer { background: transparent; color: #444; border: none; cursor: pointer; font-size: 16px; padding: 4px 8px; border-radius: 6px; transition: color 0.2s, background 0.2s; }
+        .btn-supprimer:hover { color: #ff6b6b; background: #ff444418; }
         .empty-state { text-align: center; padding: 4rem 2rem; }
         .empty-state h2 { font-family: 'Syne', sans-serif; font-size: 22px; margin-bottom: 0.5rem; color: #444; }
         .empty-state p { font-size: 13px; color: #333; }
@@ -76,13 +78,14 @@
         <p class="page-sub">Toutes tes conversations en un coup d'œil.</p>
         <div class="conv-list" id="convList"></div>
     </div>
-    <script type="module" src="JS/api.js"></script>
+
     <script src="JS/Storage.js"></script>
     <script src="JS/logs.js"></script>
     <script src="JS/cookies.js"></script>
     <script src="JS/Auth.js"></script>
     <script src="JS/Chat.js"></script>
     <script>
+        const API_URL_MSG = 'https://aura-backend-dmm6.onrender.com/api';
         let me = getUser();
         if (!me) window.location.href = "connexion.html";
 
@@ -92,6 +95,16 @@
             document.getElementById("navDropdown").classList.toggle("open");
         });
         document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+
+        async function supprimerConversation(email) {
+            if (!confirm('Supprimer cette conversation ?')) return;
+            const token = localStorage.getItem('aura_token');
+            await fetch(`${API_URL_MSG}/messages/${encodeURIComponent(email)}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            chargerMessages();
+        }
 
         async function chargerMessages() {
             let messages = await getChatAsync();
@@ -136,8 +149,10 @@
                     let item = document.createElement("div");
                     item.className = "conv-item" + (unreadCount > 0 ? " unread" : "");
                     item.innerHTML = `
-                        <div class="conv-avatar">${contact.photo ? `<img src="${contact.photo}">` : "👤"}</div>
-                        <div class="conv-info">
+                        <div class="conv-avatar" onclick="ouvrirChat('${email}')">
+                            ${contact.photo ? `<img src="${contact.photo}">` : "👤"}
+                        </div>
+                        <div class="conv-info" onclick="ouvrirChat('${email}')">
                             <div class="conv-name">${contact.pseudo}</div>
                             <div class="conv-last ${unreadCount > 0 ? "unread-text" : ""}">
                                 ${lastMsg ? (lastMsg.from === me.email ? "Toi : " : "") + lastMsg.text : "Aucun message"}
@@ -146,9 +161,9 @@
                         <div class="conv-right">
                             <div class="conv-time">${time}</div>
                             ${unreadCount > 0 ? `<div class="conv-badge">${unreadCount}</div>` : ""}
+                            <button class="btn-supprimer" onclick="supprimerConversation('${email}')" title="Supprimer la conversation">🗑️</button>
                         </div>
                     `;
-                    item.addEventListener("click", () => ouvrirChat(email));
                     container.appendChild(item);
                 });
             }
