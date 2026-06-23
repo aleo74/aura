@@ -431,6 +431,30 @@ app.get('/api/admin/scores', authenticateAdmin, async (req, res) => {
   }
 });
 
+// Bannir un utilisateur
+app.post('/api/admin/bannir/:id', authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.promise().query('UPDATE utilisateurs SET verifie = false WHERE id = ?', [id]);
+    res.json({ message: 'Utilisateur banni.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Valider un utilisateur
+app.post('/api/admin/valider/:id', authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.promise().query('UPDATE utilisateurs SET verifie = true, signalements = 0 WHERE id = ?', [id]);
+    res.json({ message: 'Utilisateur validé.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
 // ─── Démarrage ───────────────────────────────────────────────
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {

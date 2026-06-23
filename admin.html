@@ -70,7 +70,7 @@
             <h1 class="page-title">Dashboard <em>Admin</em></h1>
             <p class="page-sub">Vue d'ensemble de la plateforme Aura.</p>
 
-            <div class="stats-grid" id="statsGrid">
+            <div class="stats-grid">
                 <div class="stat-card"><div class="stat-card-num" id="statUsers">...</div><div class="stat-card-label">Utilisateurs</div></div>
                 <div class="stat-card"><div class="stat-card-num" id="statMessages">...</div><div class="stat-card-label">Messages</div></div>
                 <div class="stat-card"><div class="stat-card-num" id="statLikes">...</div><div class="stat-card-label">Likes</div></div>
@@ -79,6 +79,7 @@
 
             <div class="tabs">
                 <div class="tab active" onclick="switchTab('utilisateurs', this)">👥 Utilisateurs</div>
+                <div class="tab" onclick="switchTab('moderation', this)">🔨 Modération</div>
                 <div class="tab" onclick="switchTab('scores', this)">🛡️ Scores</div>
                 <div class="tab" onclick="switchTab('messages', this)">💬 Messages</div>
                 <div class="tab" onclick="switchTab('likes', this)">❤️ Likes</div>
@@ -94,7 +95,7 @@
         </div>
     </div>
 
-    <script type="module">
+    <script>
         const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
         const ADMIN_PASSWORD = "Aura@Admin2024!";
         let adminToken = null;
@@ -155,6 +156,52 @@
                     <span class="log-badge ${u.verifie ? 'badge-green' : 'badge-red'}">${u.verifie ? '✅ Vérifié' : '⏳ En attente'}</span>
                 </div>
             `).join('');
+        }
+
+        async function chargerModeration() {
+            const data = await authFetch('/admin/scores');
+            const container = document.getElementById("tableContainer");
+            const suspects = data.filter(u => u.niveau !== 'valide').sort((a, b) => a.score - b.score);
+            if (!suspects.length) { container.innerHTML = '<div class="empty">✅ Aucun profil suspect</div>'; return; }
+            container.innerHTML = suspects.map(u => {
+                const couleur = u.niveau === 'suspect' ? '#ff8800' : '#ff4444';
+                const badge = u.niveau === 'suspect' ? 'badge-orange' : 'badge-red';
+                const emoji = u.niveau === 'suspect' ? '⚠️' : '🚨';
+                return `
+                <div class="log-row" id="mod-${u.id}">
+                    <div class="log-info">
+                        <strong style="color:#fff;">${u.pseudo}</strong> — ${u.email}<br>
+                        <div class="score-bar"><div class="score-fill" style="width:${u.score}%;background:${couleur};"></div></div>
+                        <span style="font-size:11px;color:#555;">${u.flags.join(' · ') || 'Aucun flag'}</span>
+                    </div>
+                    <div style="text-align:right;min-width:120px;">
+                        <div style="font-family:Syne,sans-serif;font-size:16px;font-weight:700;color:${couleur};margin-bottom:6px;">${u.score}/100 <span class="log-badge ${badge}">${emoji}</span></div>
+                        <div style="display:flex;gap:6px;justify-content:flex-end;">
+                            <button onclick="validerUser(${u.id})" style="background:#00cc0018;color:#00cc00;border:0.5px solid #00cc0033;border-radius:8px;padding:4px 10px;font-size:11px;cursor:pointer;">✅ Valider</button>
+                            <button onclick="bannirUser(${u.id})" style="background:#ff444418;color:#ff6b6b;border:0.5px solid #ff444433;border-radius:8px;padding:4px 10px;font-size:11px;cursor:pointer;">🚫 Bannir</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function validerUser(id) {
+            await fetch(`${API_URL}/admin/valider/${id}`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            });
+            document.getElementById('mod-' + id)?.remove();
+            chargerStats();
+        }
+
+        async function bannirUser(id) {
+            if (!confirm('Bannir cet utilisateur ?')) return;
+            await fetch(`${API_URL}/admin/bannir/${id}`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${adminToken}` }
+            });
+            document.getElementById('mod-' + id)?.remove();
+            chargerStats();
         }
 
         async function chargerScores() {
@@ -223,9 +270,17 @@
         window.switchTab = function(tab, el) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             el.classList.add('active');
-            const titres = { utilisateurs: '👥 Utilisateurs', scores: '🛡️ Scores de confiance', messages: '💬 Messages', likes: '❤️ Likes', signalements: '🚨 Signalements' };
+            const titres = {
+                utilisateurs: '👥 Utilisateurs',
+                moderation: '🔨 Modération des profils',
+                scores: '🛡️ Scores de confiance',
+                messages: '💬 Messages',
+                likes: '❤️ Likes',
+                signalements: '🚨 Signalements'
+            };
             document.getElementById('sectionTitle').textContent = titres[tab];
             if (tab === 'utilisateurs') chargerUtilisateurs();
+            else if (tab === 'moderation') chargerModeration();
             else if (tab === 'scores') chargerScores();
             else if (tab === 'messages') chargerMessages();
             else if (tab === 'likes') chargerLikes();
