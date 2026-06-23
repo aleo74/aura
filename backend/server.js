@@ -1,18 +1,49 @@
 // ============================================================
 //  AURA — server.js
 // ============================================================
-const express  = require('express');
-const mysql    = require('mysql2');
-const jwt      = require('jsonwebtoken');
-const bcrypt   = require('bcryptjs');
-const cors     = require('cors');
-const dotenv   = require('dotenv');
-const crypto   = require('crypto');
+const express   = require('express');
+const mysql     = require('mysql2');
+const jwt       = require('jsonwebtoken');
+const bcrypt    = require('bcryptjs');
+const cors      = require('cors');
+const dotenv    = require('dotenv');
+const crypto    = require('crypto');
+const rateLimit = require('express-rate-limit');
 dotenv.config();
 
 const app = express();
-app.use(cors());
+
+// Derrière le proxy Render : nécessaire pour obtenir la vraie IP (rate limiting)
+app.set('trust proxy', 1);
+
+// ─── CORS : liste blanche d'origines ─────────────────────────
+// Définir ALLOWED_ORIGINS="https://mon-front,https://autre" en prod pour verrouiller.
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',').map(s => s.trim()).filter(Boolean);
+app.use(cors({
+  origin(origin, cb) {
+    // Pas d'origine (curl/app mobile) ou allowlist vide => autorisé (compat déploiement)
+    if (!origin || ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes(origin)) {
+      return cb(null, true);
+    }
+    return cb(new Error('Origine non autorisée par CORS.'));
+  }
+}));
+
 app.use(express.json({ limit: '10mb' }));
+
+// ─── Rate limiting ───────────────────────────────────────────
+const globalLimiter = rateLimit({
+  windowMs: 60 * 1000, max: 120,
+  standardHeaders: true, legacyHeaders: false
+});
+// Limiteur strict pour les routes sensibles (anti brute-force)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 10,
+  standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Trop de tentatives. Réessayez dans quelques minutes.' }
+});
+app.use('/api/', globalLimiter);
 
 // ─── Connexion MySQL ─────────────────────────────────────────
 const db = mysql.createPool({
@@ -108,7 +139,7 @@ function authenticateAdmin(req, res, next) {
 
 // ─── ROUTES PUBLIQUES ────────────────────────────────────────
 
-app.post('/api/admin/login', async (req, res) => {
+app.post('/api/admin/login', authLimiter, async (req, res) => {
   const { password } = req.body;
   if (!password) return res.status(400).json({ error: 'Mot de passe requis.' });
   const hash  = process.env.ADMIN_PASSWORD_HASH;
@@ -122,7 +153,7 @@ app.post('/api/admin/login', async (req, res) => {
   res.json({ token });
 });
 
-app.post('/api/inscription', async (req, res) => {
+app.post('/api/inscription', authLimiter, async (req, res) => {
   const { pseudo, email, motdepasse, naissance, ville, sexe, recherche, questionSecrete, reponseSecrete } = req.body;
   if (!email || !motdepasse || !pseudo) return res.status(400).json({ error: 'Pseudo, email et mot de passe requis.' });
   try {
@@ -130,9 +161,13 @@ app.post('/api/inscription', async (req, res) => {
     if (rows.length > 0) return res.status(409).json({ error: 'Email déjà utilisé.' });
     const hash = await bcrypt.hash(motdepasse, 12);
     const token = crypto.randomBytes(32).toString('hex');
+    // La réponse secrète est hashée (normalisée minuscule/trim pour rester insensible à la casse)
+    const reponseHash = reponseSecrete
+      ? await bcrypt.hash(String(reponseSecrete).toLowerCase().trim(), 10)
+      : null;
     await db.promise().query(
       `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, question_secrete, reponse_secrete, token_verification, verifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)`,
-      [pseudo, email, hash, naissance, ville, sexe, recherche, questionSecrete || null, reponseSecrete || null, token]
+      [pseudo, email, hash, naissance, ville, sexe, recherche, questionSecrete || null, reponseHash, token]
     );
     res.status(201).json({ message: 'Inscription réussie !' });
   } catch (err) {
@@ -141,7 +176,7 @@ app.post('/api/inscription', async (req, res) => {
   }
 });
 
-app.post('/api/connexion', async (req, res) => {
+app.post('/api/connexion', authLimiter, async (req, res) => {
   const { email, motdepasse } = req.body;
   try {
     const [rows] = await db.promise().query('SELECT * FROM utilisateurs WHERE email = ?', [email]);
@@ -193,6 +228,8 @@ app.put('/api/user/:email', authenticateToken, async (req, res) => {
 app.post('/api/like', authenticateToken, async (req, res) => {
   const { vers_email } = req.body;
   const de_email = req.user.email;
+  if (!vers_email) return res.status(400).json({ error: 'Destinataire requis.' });
+  if (vers_email === de_email) return res.status(400).json({ error: 'Action invalide.' });
   try {
     await db.promise().query('INSERT IGNORE INTO likes (de_email, vers_email) VALUES (?, ?)', [de_email, vers_email]);
     const [rows] = await db.promise().query(
@@ -229,10 +266,29 @@ app.post('/api/message', authenticateToken, async (req, res) => {
   const { to_email, texte } = req.body;
   const from_email = req.user.email;
   if (!to_email || !texte) return res.status(400).json({ error: 'Destinataire et texte requis.' });
+  if (to_email === from_email) return res.status(400).json({ error: 'Action invalide.' });
   if (contientMotInterdit(texte)) {
     return res.status(400).json({ error: 'Votre message contient des termes inappropriés.', interdit: true });
   }
   try {
+    // Blocage dans un sens ou l'autre => interdit
+    const [blk] = await db.promise().query(
+      'SELECT 1 FROM blocages WHERE (de_email = ? AND vers_email = ?) OR (de_email = ? AND vers_email = ?) LIMIT 1',
+      [from_email, to_email, to_email, from_email]
+    );
+    if (blk.length) return res.status(403).json({ error: 'Conversation impossible.' });
+
+    // Un match réciproque (like dans les deux sens) est requis pour écrire
+    const [match] = await db.promise().query(
+      `SELECT 1 FROM likes l1
+       JOIN likes l2 ON l1.de_email = l2.vers_email AND l1.vers_email = l2.de_email
+       WHERE l1.de_email = ? AND l1.vers_email = ? LIMIT 1`,
+      [from_email, to_email]
+    );
+    if (!match.length) {
+      return res.status(403).json({ error: 'Vous devez être en match pour envoyer un message.', match: false });
+    }
+
     const [userRows] = await db.promise().query('SELECT premium FROM utilisateurs WHERE email = ?', [from_email]);
     const isPremium = userRows[0]?.premium || false;
     if (!isPremium) {
@@ -650,7 +706,7 @@ app.get('/api/matchs', authenticateToken, async (req, res) => {
   }
 });
 // Récupération mot de passe - étape 1 : trouver l'email
-app.post('/api/recuperation/email', async (req, res) => {
+app.post('/api/recuperation/email', authLimiter, async (req, res) => {
   const { email } = req.body;
   try {
     const [rows] = await db.promise().query(
@@ -666,15 +722,22 @@ app.post('/api/recuperation/email', async (req, res) => {
 });
 
 // Récupération mot de passe - étape 2 : vérifier la réponse + émettre un jeton à usage unique
-app.post('/api/recuperation/verifier', async (req, res) => {
+app.post('/api/recuperation/verifier', authLimiter, async (req, res) => {
   const { email, reponse } = req.body;
   try {
     const [rows] = await db.promise().query(
       'SELECT reponse_secrete FROM utilisateurs WHERE email = ?', [email]
     );
     if (!rows.length) return res.status(404).json({ error: 'Compte introuvable.' });
-    const bonneReponse = (rows[0].reponse_secrete || '').toLowerCase();
-    if (!bonneReponse || (reponse || '').toLowerCase() !== bonneReponse) {
+    const stored = rows[0].reponse_secrete || '';
+    const given  = (reponse || '').toLowerCase().trim();
+    let ok = false;
+    if (stored.startsWith('$2')) {
+      ok = await bcrypt.compare(given, stored);          // réponse hashée (nouveau format)
+    } else if (stored) {
+      ok = stored.toLowerCase().trim() === given;        // ancien format en clair (compat)
+    }
+    if (!stored || !ok) {
       return res.status(401).json({ error: 'Réponse incorrecte.' });
     }
     // Jeton aléatoire renvoyé au client ; seul son hash est stocké, valable 15 min
@@ -692,7 +755,7 @@ app.post('/api/recuperation/verifier', async (req, res) => {
 });
 
 // Récupération mot de passe - étape 3 : changer le mot de passe (jeton obligatoire)
-app.post('/api/recuperation/reset', async (req, res) => {
+app.post('/api/recuperation/reset', authLimiter, async (req, res) => {
   const { email, motdepasse, resetToken } = req.body;
   if (!email || !motdepasse || !resetToken) {
     return res.status(400).json({ error: 'Requête invalide.' });
