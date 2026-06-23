@@ -625,6 +625,23 @@ app.get('/api/preferences', authenticateToken, async (req, res) => {
   }
 });
 
+app.get('/api/matchs', authenticateToken, async (req, res) => {
+  const meEmail = req.user.email;
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT u.id, u.email, u.pseudo, u.photo, u.ville, u.naissance
+       FROM likes l1
+       JOIN likes l2 ON l1.de_email = l2.vers_email AND l1.vers_email = l2.de_email
+       JOIN utilisateurs u ON u.email = l1.vers_email
+       WHERE l1.de_email = ?`,
+      [meEmail]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
 // ─── Démarrage ───────────────────────────────────────────────
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, () => {

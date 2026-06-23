@@ -78,85 +78,108 @@
         <div class="stats-bar" id="statsBar"></div>
         <div class="matchs-grid" id="listeMatchs"></div>
     </div>
-    <script type="module" src="JS/api.js"></script>
     <script src="JS/Storage.js"></script>
-    <script src="JS/logs.js"></script>
-    <script src="JS/cookies.js"></script>
-    <script src="JS/Auth.js"></script>
-    <script src="JS/Chat.js"></script>
-    <script src="JS/notifications.js"></script>
-    <script>
-        let me = getUser();
-        if (!me) window.location.href = "connexion.html";
+<script src="JS/logs.js"></script>
+<script src="JS/cookies.js"></script>
+<script src="JS/Auth.js"></script>
+<script src="JS/Chat.js"></script>
+<script src="JS/notifications.js"></script>
+<script>
+    const API_URL_MATCHS = 'https://aura-backend-dmm6.onrender.com/api';
+    let me = getUser();
+    if (!me) window.location.href = "connexion.html";
 
-        document.getElementById("navPseudo").textContent = me.pseudo;
-        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
-            e.stopPropagation();
-            document.getElementById("navDropdown").classList.toggle("open");
-        });
-        document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
+    document.getElementById("navPseudo").textContent = me.pseudo;
+    document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("navDropdown").classList.toggle("open");
+    });
+    document.addEventListener("click", () => document.getElementById("navDropdown").classList.remove("open"));
 
-        async function chargerMatchs() {
-            let likes = await getLikesAsync();
-            let users = await getUsersAsync();
+    async function chargerMatchs() {
+        const token = localStorage.getItem('aura_token');
+        const headers = { 'Authorization': `Bearer ${token}` };
 
-            let matchs = likes.filter(l =>
-                l.vers === me.email &&
-                likes.find(l2 => l2.de === me.email && l2.vers === l.de)
-            );
+        // Likes reçus
+        const resRecus = await fetch(`${API_URL_MATCHS}/likes`, { headers });
+        const likesRecus = await resRecus.json();
 
-            let likesRecus = likes.filter(l => l.vers === me.email).length;
-            let statsBar = document.getElementById("statsBar");
-            statsBar.innerHTML = `
-                <div class="stat-pill">💞 <span>${matchs.length}</span> match${matchs.length > 1 ? "s" : ""}</div>
-                <div class="stat-pill">❤️ <span>${likesRecus}</span> like${likesRecus > 1 ? "s" : ""} reçus</div>
+        // Tous les users
+        const resUsers = await fetch(`${API_URL_MATCHS}/users`, { headers });
+        const users = await resUsers.json();
+
+        // Likes envoyés — on les récupère depuis admin/likes filtré par notre email
+        // On compare : qui m'a liké ET que j'ai liké
+        // likesRecus contient les gens qui m'ont liké (leur profil)
+        // On vérifie si j'ai aussi liké ces gens via /api/likes mais côté envoyé
+
+        // Solution : récupérer les matchs depuis les notifications
+        const resNotifs = await fetch(`${API_URL_MATCHS}/notifications`, { headers });
+        const notifs = await resNotifs.json();
+
+        // Extraire les emails des matchs depuis les notifications
+        const matchEmails = notifs
+            .filter(n => n.type === 'match')
+            .map(n => {
+                const match = n.contenu.match(/avec (.+) !/);
+                return match ? match[1] : null;
+            })
+            .filter(Boolean);
+
+        const matchsUniques = [...new Set(matchEmails)];
+
+        const statsBar = document.getElementById("statsBar");
+        statsBar.innerHTML = `
+            <div class="stat-pill">💞 <span>${matchsUniques.length}</span> match${matchsUniques.length > 1 ? "s" : ""}</div>
+            <div class="stat-pill">❤️ <span>${likesRecus.length}</span> like${likesRecus.length > 1 ? "s" : ""} reçus</div>
+        `;
+
+        const container = document.getElementById("listeMatchs");
+
+        if (matchsUniques.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state" style="grid-column: 1/-1;">
+                    <h2>Pas encore de match 😊</h2>
+                    <p>Continue à découvrir des profils pour trouver ton match !</p>
+                    <a href="decouverte.html">🔍 Découvrir des profils</a>
+                </div>
             `;
-
-            let container = document.getElementById("listeMatchs");
-
-            if (matchs.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-state" style="grid-column: 1/-1;">
-                        <h2>Pas encore de match 😊</h2>
-                        <p>Continue à découvrir des profils pour trouver ton match !</p>
-                        <a href="decouverte.html">🔍 Découvrir des profils</a>
-                    </div>
-                `;
-            } else {
-                container.innerHTML = "";
-                matchs.forEach(l => {
-                    let contact = users.find(u => u.email === l.de);
-                    if (!contact) return;
-
-                    let age = contact.naissance
-                        ? new Date().getFullYear() - new Date(contact.naissance).getFullYear()
-                        : "?";
-
-                    let card = document.createElement("div");
-                    card.className = "match-card";
-                    card.innerHTML = `
-                        <div class="match-photo">
-                            ${contact.photo ? `<img src="${contact.photo}">` : "👤"}
-                        </div>
-                        <div class="match-body">
-                            <div class="match-name">${contact.pseudo}, ${age} ans</div>
-                            <div class="match-ville">📍 ${contact.ville || "Ville inconnue"}</div>
-                            <button class="match-btn" onclick="event.stopPropagation(); ouvrirChat('${contact.email}')">
-                                💬 Message
-                            </button>
-                        </div>
-                    `;
-
-                    card.addEventListener("click", () => {
-                        window.location.href = `profil-public.html?email=${encodeURIComponent(contact.email)}`;
-                    });
-
-                    container.appendChild(card);
-                });
-            }
+            return;
         }
 
-        chargerMatchs();
-    </script>
+        container.innerHTML = "";
+        matchsUniques.forEach(pseudo => {
+            let contact = users.find(u => u.pseudo === pseudo);
+            if (!contact) return;
+
+            let age = contact.naissance
+                ? new Date().getFullYear() - new Date(contact.naissance).getFullYear()
+                : "?";
+
+            let card = document.createElement("div");
+            card.className = "match-card";
+            card.innerHTML = `
+                <div class="match-photo">
+                    ${contact.photo ? `<img src="${contact.photo}">` : "👤"}
+                </div>
+                <div class="match-body">
+                    <div class="match-name">${contact.pseudo}, ${age} ans</div>
+                    <div class="match-ville">📍 ${contact.ville || "Ville inconnue"}</div>
+                    <button class="match-btn" onclick="event.stopPropagation(); ouvrirChat('${contact.email}')">
+                        💬 Message
+                    </button>
+                </div>
+            `;
+
+            card.addEventListener("click", () => {
+                window.location.href = `profil-public.html?email=${encodeURIComponent(contact.email)}`;
+            });
+
+            container.appendChild(card);
+        });
+    }
+
+    chargerMatchs();
+</script>
 </body>
 </html>
