@@ -41,6 +41,46 @@ function contientMotInterdit(texte) {
     normalized.includes(mot.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
   );
 }
+// ─── Score de confiance ──────────────────────────────────────
+const EMAILS_JETABLES = [
+  'tempmail.com','guerrillamail.com','mailinator.com','yopmail.com',
+  'throwam.com','fakeinbox.com','trashmail.com','sharklasers.com',
+  'dispostable.com','maildrop.cc','spamgourmet.com','getairmail.com'
+];
+
+function calculerScore(user) {
+  let score = 100;
+  const flags = [];
+
+  // Email jetable
+  const domain = user.email?.split('@')[1]?.toLowerCase();
+  if (EMAILS_JETABLES.includes(domain)) {
+    score -= 30;
+    flags.push('email_jetable');
+  }
+
+  // Profil incomplet
+  const champs = ['pseudo', 'ville', 'description', 'photo'];
+  const manquants = champs.filter(c => !user[c]);
+  if (manquants.length > 0) {
+    score -= manquants.length * 8;
+    flags.push(`profil_incomplet:${manquants.join(',')}`);
+  }
+
+  // Pas de photo
+  if (!user.photo) {
+    score -= 15;
+    flags.push('pas_de_photo');
+  }
+
+  // Signalements
+  if (user.signalements > 0) {
+    score -= user.signalements * 10;
+    flags.push(`signalements:${user.signalements}`);
+  }
+
+  return { score: Math.max(0, Math.min(100, score)), flags };
+}
 
 // ─── Middleware JWT ──────────────────────────────────────────
 function authenticateToken(req, res, next) {
@@ -352,6 +392,38 @@ app.delete('/api/admin/utilisateur/:id', authenticateAdmin, async (req, res) => 
   try {
     await db.promise().query('DELETE FROM utilisateurs WHERE id = ?', [id]);
     res.json({ message: 'Utilisateur supprimé.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+// Score de confiance d'un utilisateur
+app.get('/api/admin/score/:id', authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const [[user]] = await db.promise().query('SELECT * FROM utilisateurs WHERE id = ?', [id]);
+    if (!user) return res.status(404).json({ error: 'Utilisateur introuvable.' });
+    const { score, flags } = calculerScore(user);
+    res.json({ score, flags, niveau: score >= 80 ? 'valide' : score >= 50 ? 'suspect' : 'bloque' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Scores de tous les utilisateurs
+app.get('/api/admin/scores', authenticateAdmin, async (req, res) => {
+  try {
+    const [users] = await db.promise().query('SELECT * FROM utilisateurs ORDER BY created_at DESC');
+    const scores = users.map(u => {
+      const { score, flags } = calculerScore(u);
+      return {
+        id: u.id, pseudo: u.pseudo, email: u.email,
+        score, flags,
+        niveau: score >= 80 ? 'valide' : score >= 50 ? 'suspect' : 'bloque'
+      };
+    });
+    res.json(scores);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
