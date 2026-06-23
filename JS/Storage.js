@@ -65,13 +65,16 @@ async function saveLike(vers_email) {
 // 💬 MESSAGES
 // ========================
 
-async function getChatAsync() {
+async function getChatAsync(withEmail = null) {
     try {
         const user = getUser();
         if (!user) return [];
         const token = localStorage.getItem('aura_token');
         if (!token) return [];
-        const res = await fetch(`${API_URL}/messages?with=all`, { headers: getAuthHeaders() });
+        
+        if (!withEmail) return [];
+        
+        const res = await fetch(`${API_URL}/messages?with=${encodeURIComponent(withEmail)}`, { headers: getAuthHeaders() });
         if (!res.ok) return [];
         const data = await res.json();
         return data.map(m => ({

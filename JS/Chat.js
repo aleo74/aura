@@ -375,32 +375,25 @@ async function loadChatPopup(email, id) {
     if (!zone) return;
 
     let user = getUser();
-    let messages = await getChatAsync();
+    let messages = await getChatAsync(email);  // ← passe l'email ici
 
     zone.innerHTML = "";
-
-    messages
-        .filter(m =>
-            (m.from === user.email && m.to === email) ||
-            (m.from === email && m.to === user.email)
-        )
-        .forEach(m => {
-            let isMine = m.from === user.email;
-            let div = document.createElement("div");
-            div.style.cssText = `
-                max-width: 80%;
-                padding: 7px 11px;
-                border-radius: ${isMine ? "14px 14px 4px 14px" : "14px 14px 14px 4px"};
-                background: ${isMine ? "#e8457a" : "#222"};
-                color: #fff;
-                font-size: 13px;
-                align-self: ${isMine ? "flex-end" : "flex-start"};
-                line-height: 1.4;
-            `;
-            div.innerHTML = `${m.text}<div style="font-size:10px;opacity:0.6;margin-top:3px;text-align:right;">${m.time || ""}</div>`;
-            zone.appendChild(div);
-        });
-
+    messages.forEach(m => {
+        let isMine = m.from === user.email;
+        let div = document.createElement("div");
+        div.style.cssText = `
+            max-width: 80%;
+            padding: 7px 11px;
+            border-radius: ${isMine ? "14px 14px 4px 14px" : "14px 14px 14px 4px"};
+            background: ${isMine ? "#e8457a" : "#222"};
+            color: #fff;
+            font-size: 13px;
+            align-self: ${isMine ? "flex-end" : "flex-start"};
+            line-height: 1.4;
+        `;
+        div.innerHTML = `${m.text}<div style="font-size:10px;opacity:0.6;margin-top:3px;text-align:right;">${m.time || ""}</div>`;
+        zone.appendChild(div);
+    });
     zone.scrollTop = zone.scrollHeight;
 }
 
