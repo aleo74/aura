@@ -116,16 +116,16 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 app.post('/api/inscription', async (req, res) => {
-  const { pseudo, email, motdepasse, naissance, ville, sexe, recherche } = req.body;
+  const { pseudo, email, motdepasse, naissance, ville, sexe, recherche, questionSecrete, reponseSecrete } = req.body;
   if (!email || !motdepasse || !pseudo) return res.status(400).json({ error: 'Pseudo, email et mot de passe requis.' });
   try {
     const [rows] = await db.promise().query('SELECT id FROM utilisateurs WHERE email = ?', [email]);
     if (rows.length > 0) return res.status(409).json({ error: 'Email déjà utilisé.' });
-    const hash  = await bcrypt.hash(motdepasse, 12);
+    const hash = await bcrypt.hash(motdepasse, 12);
     const token = crypto.randomBytes(32).toString('hex');
     await db.promise().query(
-      `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, token_verification, verifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, true)`,
-      [pseudo, email, hash, naissance, ville, sexe, recherche, token]
+      `INSERT INTO utilisateurs (pseudo, email, motdepasse, naissance, ville, sexe, recherche, question_secrete, reponse_secrete, token_verification, verifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)`,
+      [pseudo, email, hash, naissance, ville, sexe, recherche, questionSecrete || null, reponseSecrete || null, token]
     );
     res.status(201).json({ message: 'Inscription réussie !' });
   } catch (err) {
@@ -650,7 +650,7 @@ app.post('/api/recuperation/email', async (req, res) => {
       'SELECT question_secrete FROM utilisateurs WHERE email = ?', [email]
     );
     if (!rows.length) return res.status(404).json({ error: 'Aucun compte trouvé.' });
-    if (!rows[0].question_secrete) return res.status(400).json({ error: 'Pas de question secrète.' });
+    if (!rows[0].question_secrete) return res.status(400).json({ error: 'Ce compte n\'a pas de question secrète.' });
     res.json({ question: rows[0].question_secrete });
   } catch (err) {
     console.error(err);

@@ -57,28 +57,30 @@ if (formInscription) {
         };
 
         async function finaliserInscription() {
-            try {
-                const res = await fetch(`${API_URL}/inscription`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        pseudo: userData.pseudo,
-                        email: userData.email,
-                        motdepasse: userData.motdepasse,
-                        naissance: userData.naissance,
-                        ville: userData.ville,
-                        sexe: userData.sexe,
-                        recherche: userData.recherche
-                    })
-                });
-                const data = await res.json();
-                if (!res.ok) return afficherErreur("❌ " + (data.error || 'Erreur inscription'));
-                afficherSucces("✅ Compte créé ! Redirection...");
-                setTimeout(() => window.location.href = "connexion.html", 1500);
-            } catch (err) {
-                afficherErreur("❌ Erreur réseau");
-            }
-        }
+    try {
+        const res = await fetch(`${API_URL}/inscription`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pseudo: userData.pseudo,
+                email: userData.email,
+                motdepasse: userData.motdepasse,
+                naissance: userData.naissance,
+                ville: userData.ville,
+                sexe: userData.sexe,
+                recherche: userData.recherche,
+                questionSecrete: userData.questionSecrete,
+                reponseSecrete: userData.reponseSecrete
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) return afficherErreur("❌ " + (data.error || 'Erreur inscription'));
+        afficherSucces("✅ Compte créé ! Redirection...");
+        setTimeout(() => window.location.href = "connexion.html", 1500);
+    } catch (err) {
+        afficherErreur("❌ Erreur réseau");
+    }
+}
 
         let photoFile = document.getElementById("photo") ? document.getElementById("photo").files[0] : null;
         if (photoFile) {
