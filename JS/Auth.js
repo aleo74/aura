@@ -54,9 +54,9 @@ if (formInscription) {
     profession: sanitize(document.getElementById("profession") ? document.getElementById("profession").value : ""),
     interets: sanitize(document.getElementById("interets") ? document.getElementById("interets").value : ""),
     description: sanitize(document.getElementById("description") ? document.getElementById("description").value : ""),
-    questionSecrete: document.getElementById("questionSecrete") ? document.getElementById("questionSecrete").value : "",
-    reponseSecrete: document.getElementById("reponseSecrete") ? document.getElementById("reponseSecrete").value.toLowerCase() : "",
-};
+    questionSecrete: window._questionSecrete || document.getElementById("questionSecrete")?.value || "",
+reponseSecrete: window._reponseSecrete || document.getElementById("reponseSecrete")?.value?.toLowerCase() || "",
+}
 
         async function finaliserInscription() {
     try {

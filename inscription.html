@@ -272,6 +272,11 @@
             // Mettre à jour la barre
             const pct = n === 1 ? 33 : n === 2 ? 66 : 100;
             document.getElementById('progressFill').style.width = pct + '%';
+            // Sauvegarder les valeurs de l'étape 2
+if (n === 3) {
+    window._questionSecrete = document.getElementById("questionSecrete")?.value || "";
+    window._reponseSecrete = document.getElementById("reponseSecrete")?.value?.toLowerCase() || "";
+}
 
             window.scrollTo(0, 0);
         }
