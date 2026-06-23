@@ -2,7 +2,6 @@
 // 🧠 STORAGE SAFE
 // ========================
 
-const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
 
 function getUser() {
     try {
