@@ -108,6 +108,7 @@
 <script>
     const API_URL_RECUP = 'https://aura-backend-dmm6.onrender.com/api';
     let emailRecup = null;
+    let resetTokenRecup = null;
 
     function afficherErreurRecup(msg) {
         let existing = document.getElementById("recupMsg");
@@ -158,6 +159,7 @@
             });
             const data = await res.json();
             if (!res.ok) return afficherErreurRecup("❌ " + data.error);
+            resetTokenRecup = data.resetToken;
             allerEtape(3);
         } catch { afficherErreurRecup("❌ Erreur réseau."); }
     }
@@ -174,7 +176,7 @@
             const res = await fetch(`${API_URL_RECUP}/recuperation/reset`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: emailRecup, motdepasse: mdp })
+                body: JSON.stringify({ email: emailRecup, motdepasse: mdp, resetToken: resetTokenRecup })
             });
             const data = await res.json();
             if (!res.ok) return afficherErreurRecup("❌ " + data.error);

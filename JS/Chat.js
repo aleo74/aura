@@ -182,11 +182,11 @@ async function toggleConversationList() {
             row.style.cssText = `display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;border-bottom:0.5px solid #ffffff08;transition:background 0.15s;`;
             row.innerHTML = `
                 <div style="width:38px;height:38px;border-radius:50%;background:#e8457a22;border:0.5px solid #e8457a44;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">
-                    ${contact.photo ? `<img src="${contact.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : "👤"}
+                    ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : "👤"}
                 </div>
                 <div style="flex:1;min-width:0;">
-                    <div style="font-size:13px;font-weight:500;color:#fff;margin-bottom:2px;">${contact.pseudo}</div>
-                    <div style="font-size:11px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastMsg ? lastMsg.text : ""}</div>
+                    <div style="font-size:13px;font-weight:500;color:#fff;margin-bottom:2px;">${escapeHtml(contact.pseudo)}</div>
+                    <div style="font-size:11px;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${lastMsg ? escapeHtml(lastMsg.text) : ""}</div>
                 </div>
                 ${unreadCount > 0 ? `<div style="background:#e8457a;color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;">${unreadCount}</div>` : ""}
             `;
@@ -248,11 +248,11 @@ async function ouvrirChat(email) {
     popup.innerHTML = `
         <div style="background:#1a0d12;border-bottom:0.5px solid #ffffff10;padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;" onclick="togglePopupSize('${id}')">
             <div style="width:32px;height:32px;border-radius:50%;background:#e8457a22;border:0.5px solid #e8457a44;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">
-                ${contact.photo ? `<img src="${contact.photo}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : "👤"}
+                ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover;">` : "👤"}
             </div>
             <div style="flex:1;">
-                <div style="font-size:13px;font-weight:500;color:#fff;font-family:Syne,sans-serif;">${contact.pseudo}</div>
-                <div style="font-size:10px;color:#e8457a;">📍 ${contact.ville || ""}</div>
+                <div style="font-size:13px;font-weight:500;color:#fff;font-family:Syne,sans-serif;">${escapeHtml(contact.pseudo)}</div>
+                <div style="font-size:10px;color:#e8457a;">📍 ${escapeHtml(contact.ville || "")}</div>
             </div>
             <button onclick="event.stopPropagation(); fermerChat('${id}', '${email}')" style="background:none;border:none;color:#444;cursor:pointer;font-size:16px;padding:4px;">✕</button>
         </div>
@@ -391,7 +391,7 @@ async function loadChatPopup(email, id) {
             align-self: ${isMine ? "flex-end" : "flex-start"};
             line-height: 1.4;
         `;
-        div.innerHTML = `${m.text}<div style="font-size:10px;opacity:0.6;margin-top:3px;text-align:right;">${m.time || ""}</div>`;
+        div.innerHTML = `${escapeHtml(m.text)}<div style="font-size:10px;opacity:0.6;margin-top:3px;text-align:right;">${escapeHtml(m.time || "")}</div>`;
         zone.appendChild(div);
     });
     zone.scrollTop = zone.scrollHeight;

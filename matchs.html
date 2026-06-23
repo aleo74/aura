@@ -160,11 +160,11 @@
             card.className = "match-card";
             card.innerHTML = `
                 <div class="match-photo">
-                    ${contact.photo ? `<img src="${contact.photo}">` : "👤"}
+                    ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}">` : "👤"}
                 </div>
                 <div class="match-body">
-                    <div class="match-name">${contact.pseudo}, ${age} ans</div>
-                    <div class="match-ville">📍 ${contact.ville || "Ville inconnue"}</div>
+                    <div class="match-name">${escapeHtml(contact.pseudo)}, ${age} ans</div>
+                    <div class="match-ville">📍 ${escapeHtml(contact.ville || "Ville inconnue")}</div>
                     <button class="match-btn" onclick="event.stopPropagation(); ouvrirChat('${contact.email}')">
                         💬 Message
                     </button>

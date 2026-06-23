@@ -123,7 +123,7 @@ async function afficherNotifications() {
             cursor:pointer;
             transition:background 0.15s;
         " onmouseover="this.style.background='#1e1e1e'" onmouseout="this.style.background='${n.lu ? 'transparent' : '#e8457a08'}'">
-            <div style="font-size:13px;color:${n.lu ? '#666' : '#fff'};margin-bottom:4px;">${n.contenu}</div>
+            <div style="font-size:13px;color:${n.lu ? '#666' : '#fff'};margin-bottom:4px;">${escapeHtml(n.contenu)}</div>
             <div style="font-size:11px;color:#333;">${new Date(n.created_at).toLocaleDateString('fr-FR')} à ${new Date(n.created_at).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'})}</div>
         </div>
     `).join('');

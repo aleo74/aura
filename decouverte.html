@@ -332,24 +332,24 @@
         card.innerHTML = `
             <div class="stamp-like" id="stampLike">❤️ LIKE</div>
             <div class="stamp-nope" id="stampNope">✕ NOPE</div>
-            ${u.photo ? `<img class="card-photo" src="${u.photo}">` : `<div class="card-photo-placeholder">👤</div>`}
+            ${safePhotoUrl(u.photo) ? `<img class="card-photo" src="${safePhotoUrl(u.photo)}">` : `<div class="card-photo-placeholder">👤</div>`}
             <div class="card-body">
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-                    <div class="card-name">${u.pseudo}, ${u.age || "?"} ans</div>
+                    <div class="card-name">${escapeHtml(u.pseudo)}, ${u.age || "?"} ans</div>
                     <button onclick="event.stopPropagation(); ouvrirSignalement('${u.email}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:16px;padding:4px;" title="Signaler">⚠️</button>
                 </div>
                 <div class="card-meta">
-                    <span>📍 ${u.ville || "Ville inconnue"}</span>
+                    <span>📍 ${escapeHtml(u.ville || "Ville inconnue")}</span>
                     ${u.distanceKm ? `<span>📏 ${u.distanceKm} km</span>` : ""}
-                    <span>🎯 ${u.recherche || ""}</span>
-                    ${u.taille ? `<span>📐 ${u.taille} cm</span>` : ""}
+                    <span>🎯 ${escapeHtml(u.recherche || "")}</span>
+                    ${u.taille ? `<span>📐 ${escapeHtml(u.taille)} cm</span>` : ""}
                 </div>
                 ${u.score !== undefined ? `<div style="font-size:11px;color:#e8457a;margin-bottom:6px;">💞 Score de compatibilité : ${u.score}%</div>` : ""}
-                <p class="card-desc">${u.description || "Pas de description."}</p>
+                <p class="card-desc">${escapeHtml(u.description || "Pas de description.")}</p>
                 <div class="card-interets">
                     ${u.interets ? u.interets.split(",").map(i => {
                         const commun = u.interetsCommuns && u.interetsCommuns.includes(i.trim().toLowerCase());
-                        return `<span class="card-badge" style="${commun ? 'border-color:#e8457a44;color:#e8457a;' : ''}">${i.trim()}</span>`;
+                        return `<span class="card-badge" style="${commun ? 'border-color:#e8457a44;color:#e8457a;' : ''}">${escapeHtml(i.trim())}</span>`;
                     }).join("") : ""}
                 </div>
             </div>
@@ -375,7 +375,7 @@
             <div style="background:#161616;border:0.5px solid #e8457a44;border-radius:24px;padding:2.5rem 2rem;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);">
                 <div style="font-size:52px;margin-bottom:0.5rem;">❤️</div>
                 <h2 style="font-family:Syne,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;margin-bottom:0.5rem;color:#fff;">C'est un match !</h2>
-                <p style="font-size:13px;color:#555;margin-bottom:1.5rem;">Toi et <span style="color:#e8457a;font-weight:500;">${contact.pseudo}</span> vous vous aimez mutuellement 🎉</p>
+                <p style="font-size:13px;color:#555;margin-bottom:1.5rem;">Toi et <span style="color:#e8457a;font-weight:500;">${escapeHtml(contact.pseudo)}</span> vous vous aimez mutuellement 🎉</p>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                     <button id="matchMsgBtn" style="background:#e8457a;color:#fff;border:none;border-radius:10px;padding:12px;font-family:Syne,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">💬 Message</button>
                     <button id="matchCloseBtn" style="background:transparent;color:#555;border:0.5px solid #ffffff20;border-radius:10px;padding:12px;font-family:Inter,sans-serif;font-size:13px;cursor:pointer;">Continuer</button>

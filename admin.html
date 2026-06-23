@@ -97,12 +97,18 @@
 
     <script>
         const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
-        const ADMIN_PASSWORD = "Aura@Admin2024!";
         let adminToken = null;
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+        }
 
         window.verifierAdmin = async function() {
             const pwd = document.getElementById("adminPassword").value;
-            if (pwd !== ADMIN_PASSWORD) {
+            if (!pwd) {
                 document.getElementById("loginError").style.display = "block";
                 return;
             }
@@ -150,8 +156,8 @@
                 <div class="log-row">
                     <div class="log-date">${new Date(u.created_at).toLocaleDateString('fr-FR')}</div>
                     <div class="log-info">
-                        <strong style="color:#fff;">${u.pseudo}</strong> — ${u.email}<br>
-                        <span style="font-size:11px;color:#444;">${u.ville || 'Ville ?'} · ${u.sexe || '?'}</span>
+                        <strong style="color:#fff;">${escapeHtml(u.pseudo)}</strong> — ${escapeHtml(u.email)}<br>
+                        <span style="font-size:11px;color:#444;">${escapeHtml(u.ville || 'Ville ?')} · ${escapeHtml(u.sexe || '?')}</span>
                     </div>
                     <span class="log-badge ${u.verifie ? 'badge-green' : 'badge-red'}">${u.verifie ? '✅ Vérifié' : '⏳ En attente'}</span>
                 </div>
@@ -170,9 +176,9 @@
                 return `
                 <div class="log-row" id="mod-${u.id}">
                     <div class="log-info">
-                        <strong style="color:#fff;">${u.pseudo}</strong> — ${u.email}<br>
+                        <strong style="color:#fff;">${escapeHtml(u.pseudo)}</strong> — ${escapeHtml(u.email)}<br>
                         <div class="score-bar"><div class="score-fill" style="width:${u.score}%;background:${couleur};"></div></div>
-                        <span style="font-size:11px;color:#555;">${u.flags.join(' · ') || 'Aucun flag'}</span>
+                        <span style="font-size:11px;color:#555;">${escapeHtml(u.flags.join(' · ')) || 'Aucun flag'}</span>
                     </div>
                     <div style="text-align:right;min-width:120px;">
                         <div style="font-family:Syne,sans-serif;font-size:16px;font-weight:700;color:${couleur};margin-bottom:6px;">${u.score}/100 <span class="log-badge ${badge}">${emoji}</span></div>
@@ -216,9 +222,9 @@
                 return `
                 <div class="log-row">
                     <div class="log-info">
-                        <strong style="color:#fff;">${u.pseudo}</strong> — ${u.email}<br>
+                        <strong style="color:#fff;">${escapeHtml(u.pseudo)}</strong> — ${escapeHtml(u.email)}<br>
                         <div class="score-bar"><div class="score-fill" style="width:${u.score}%;background:${couleur};"></div></div>
-                        <span style="font-size:11px;color:#444;">${u.flags.join(' · ') || 'Aucun flag'}</span>
+                        <span style="font-size:11px;color:#444;">${escapeHtml(u.flags.join(' · ')) || 'Aucun flag'}</span>
                     </div>
                     <div style="text-align:right;min-width:80px;">
                         <div style="font-family:Syne,sans-serif;font-size:18px;font-weight:700;color:${couleur};">${u.score}/100</div>
@@ -235,7 +241,7 @@
             container.innerHTML = data.map(m => `
                 <div class="log-row">
                     <div class="log-date">${new Date(m.created_at).toLocaleDateString('fr-FR')}</div>
-                    <div class="log-info">${m.from_email} → ${m.to_email}<br><span style="font-size:11px;color:#444;">${m.texte?.substring(0, 60)}...</span></div>
+                    <div class="log-info">${escapeHtml(m.from_email)} → ${escapeHtml(m.to_email)}<br><span style="font-size:11px;color:#444;">${escapeHtml(m.texte?.substring(0, 60))}...</span></div>
                     <span class="log-badge badge-pink">💬 Message</span>
                 </div>
             `).join('');
@@ -248,7 +254,7 @@
             container.innerHTML = data.map(l => `
                 <div class="log-row">
                     <div class="log-date">${new Date(l.created_at).toLocaleDateString('fr-FR')}</div>
-                    <div class="log-info">${l.de_email} → ${l.vers_email}</div>
+                    <div class="log-info">${escapeHtml(l.de_email)} → ${escapeHtml(l.vers_email)}</div>
                     <span class="log-badge badge-pink">❤️ Like</span>
                 </div>
             `).join('');
@@ -261,7 +267,7 @@
             container.innerHTML = data.map(s => `
                 <div class="log-row">
                     <div class="log-date">${new Date(s.created_at).toLocaleDateString('fr-FR')}</div>
-                    <div class="log-info">${s.de_email} → ${s.vers_email}<br><span style="font-size:11px;color:#444;">${s.raison}</span></div>
+                    <div class="log-info">${escapeHtml(s.de_email)} → ${escapeHtml(s.vers_email)}<br><span style="font-size:11px;color:#444;">${escapeHtml(s.raison)}</span></div>
                     <span class="log-badge badge-red">🚨 Signalé</span>
                 </div>
             `).join('');

@@ -151,12 +151,12 @@
                     item.className = "conv-item" + (unreadCount > 0 ? " unread" : "");
                     item.innerHTML = `
                         <div class="conv-avatar" onclick="ouvrirChat('${email}')">
-                            ${contact.photo ? `<img src="${contact.photo}">` : "👤"}
+                            ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}">` : "👤"}
                         </div>
                         <div class="conv-info" onclick="ouvrirChat('${email}')">
-                            <div class="conv-name">${contact.pseudo}</div>
+                            <div class="conv-name">${escapeHtml(contact.pseudo)}</div>
                             <div class="conv-last ${unreadCount > 0 ? "unread-text" : ""}">
-                                ${lastMsg ? (lastMsg.from === me.email ? "Toi : " : "") + lastMsg.text : "Aucun message"}
+                                ${lastMsg ? (lastMsg.from === me.email ? "Toi : " : "") + escapeHtml(lastMsg.text) : "Aucun message"}
                             </div>
                         </div>
                         <div class="conv-right">

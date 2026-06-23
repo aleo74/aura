@@ -4,6 +4,29 @@
 
 const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
 
+// ========================
+// 🛡️ ANTI-XSS — échappement du contenu utilisateur
+// ========================
+function escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+}
+
+// N'autorise que des URLs d'image http(s) ou data:image, sinon chaîne vide
+function safePhotoUrl(url) {
+    if (!url) return '';
+    const s = String(url).trim();
+    if (/^https?:\/\//i.test(s) || /^data:image\//i.test(s)) {
+        return s.replaceAll('"', '%22').replaceAll("'", '%27');
+    }
+    return '';
+}
+
 function getAuthHeaders() {
     const token = localStorage.getItem('aura_token');
     return {

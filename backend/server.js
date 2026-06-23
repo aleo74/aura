@@ -108,9 +108,16 @@ function authenticateAdmin(req, res, next) {
 
 // ─── ROUTES PUBLIQUES ────────────────────────────────────────
 
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/admin/login', async (req, res) => {
   const { password } = req.body;
-  if (password !== 'Aura@Admin2024!') return res.status(401).json({ error: 'Mot de passe incorrect.' });
+  if (!password) return res.status(400).json({ error: 'Mot de passe requis.' });
+  const hash  = process.env.ADMIN_PASSWORD_HASH;
+  const plain = process.env.ADMIN_PASSWORD;
+  let ok = false;
+  if (hash)       ok = await bcrypt.compare(password, hash);
+  else if (plain) ok = password === plain;
+  else            return res.status(500).json({ error: 'Authentification admin non configurée.' });
+  if (!ok) return res.status(401).json({ error: 'Mot de passe incorrect.' });
   const token = jwt.sign({ admin: true }, process.env.JWT_SECRET, { expiresIn: '8h' });
   res.json({ token });
 });
@@ -658,7 +665,7 @@ app.post('/api/recuperation/email', async (req, res) => {
   }
 });
 
-// Récupération mot de passe - étape 2 : vérifier la réponse
+// Récupération mot de passe - étape 2 : vérifier la réponse + émettre un jeton à usage unique
 app.post('/api/recuperation/verifier', async (req, res) => {
   const { email, reponse } = req.body;
   try {
@@ -667,20 +674,46 @@ app.post('/api/recuperation/verifier', async (req, res) => {
     );
     if (!rows.length) return res.status(404).json({ error: 'Compte introuvable.' });
     const bonneReponse = (rows[0].reponse_secrete || '').toLowerCase();
-    if (reponse.toLowerCase() !== bonneReponse) return res.status(401).json({ error: 'Réponse incorrecte.' });
-    res.json({ ok: true });
+    if (!bonneReponse || (reponse || '').toLowerCase() !== bonneReponse) {
+      return res.status(401).json({ error: 'Réponse incorrecte.' });
+    }
+    // Jeton aléatoire renvoyé au client ; seul son hash est stocké, valable 15 min
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash  = crypto.createHash('sha256').update(resetToken).digest('hex');
+    await db.promise().query(
+      'UPDATE utilisateurs SET reset_token = ?, reset_expires = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE email = ?',
+      [tokenHash, email]
+    );
+    res.json({ ok: true, resetToken });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Erreur serveur.' });
   }
 });
 
-// Récupération mot de passe - étape 3 : changer le mot de passe
+// Récupération mot de passe - étape 3 : changer le mot de passe (jeton obligatoire)
 app.post('/api/recuperation/reset', async (req, res) => {
-  const { email, motdepasse } = req.body;
+  const { email, motdepasse, resetToken } = req.body;
+  if (!email || !motdepasse || !resetToken) {
+    return res.status(400).json({ error: 'Requête invalide.' });
+  }
+  if (motdepasse.length < 8 || !/[A-Z]/.test(motdepasse) || !/[0-9]/.test(motdepasse)) {
+    return res.status(400).json({ error: 'Mot de passe trop faible (8 caractères, 1 majuscule, 1 chiffre).' });
+  }
   try {
+    const tokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
+    const [rows] = await db.promise().query(
+      'SELECT id FROM utilisateurs WHERE email = ? AND reset_token = ? AND reset_expires > NOW()',
+      [email, tokenHash]
+    );
+    if (!rows.length) {
+      return res.status(403).json({ error: 'Lien de réinitialisation invalide ou expiré.' });
+    }
     const hash = await bcrypt.hash(motdepasse, 12);
-    await db.promise().query('UPDATE utilisateurs SET motdepasse = ? WHERE email = ?', [hash, email]);
+    await db.promise().query(
+      'UPDATE utilisateurs SET motdepasse = ?, reset_token = NULL, reset_expires = NULL WHERE email = ?',
+      [hash, email]
+    );
     res.json({ message: 'Mot de passe mis à jour.' });
   } catch (err) {
     console.error(err);

@@ -78,7 +78,7 @@ function showMatchPopup(email) {
             ">C'est un match !</h2>
 
             <p style="font-size: 13px; color: #555; margin-bottom: 1.5rem;">
-                Toi et <span style="color: #e8457a; font-weight: 500;">${contact.pseudo}</span> vous vous aimez mutuellement 🎉
+                Toi et <span style="color: #e8457a; font-weight: 500;">${escapeHtml(contact.pseudo)}</span> vous vous aimez mutuellement 🎉
             </p>
 
             <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 1.5rem;">
@@ -91,7 +91,7 @@ function showMatchPopup(email) {
                     font-size: 28px;
                     overflow: hidden;
                 ">
-                    ${getUser().photo ? `<img src="${getUser().photo}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}
+                    ${safePhotoUrl(getUser().photo) ? `<img src="${safePhotoUrl(getUser().photo)}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}
                 </div>
                 <div style="display: flex; align-items: center; color: #e8457a; font-size: 22px;">💞</div>
                 <div style="
@@ -103,7 +103,7 @@ function showMatchPopup(email) {
                     font-size: 28px;
                     overflow: hidden;
                 ">
-                    ${contact.photo ? `<img src="${contact.photo}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}
+                    ${safePhotoUrl(contact.photo) ? `<img src="${safePhotoUrl(contact.photo)}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}
                 </div>
             </div>
 
