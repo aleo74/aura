@@ -2,16 +2,34 @@
 // 🧠 STORAGE - API + LocalStorage
 // ========================
 
+const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
+
+function getAuthHeaders() {
+    const token = localStorage.getItem('aura_token');
+    return {
+        'Content-Type': 'application/json',
+        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+    };
+}
+
 function getUser() {
-    return JSON.parse(localStorage.getItem("connecte"));
+    try {
+        return JSON.parse(localStorage.getItem("aura_user")) || JSON.parse(localStorage.getItem("connecte"));
+    } catch { return null; }
 }
 
-// Les users viennent maintenant de l'API
+// ========================
+// 👥 USERS
+// ========================
+
 async function getUsersAsync() {
-    return await apiGetUsers();
+    try {
+        const res = await fetch(`${API_URL}/users`, { headers: getAuthHeaders() });
+        if (!res.ok) return [];
+        return await res.json();
+    } catch { return []; }
 }
 
-// Garde localStorage en fallback
 function getUsers() {
     return JSON.parse(localStorage.getItem("utilisateurs")) || [];
 }
@@ -21,21 +39,26 @@ function getUsers() {
 // ========================
 
 async function getLikesAsync() {
-    return await apiGetLikes();
+    try {
+        const res = await fetch(`${API_URL}/likes`, { headers: getAuthHeaders() });
+        if (!res.ok) return [];
+        return await res.json();
+    } catch { return []; }
 }
 
 function getLikes() {
     return JSON.parse(localStorage.getItem("likes")) || [];
 }
 
-async function saveLike(de, vers) {
-    // Sauvegarde en API ET localStorage
-    await apiLike(de, vers);
-    let likes = getLikes();
-    if (!likes.find(l => l.de === de && l.vers === vers)) {
-        likes.push({ de, vers });
-        localStorage.setItem("likes", JSON.stringify(likes));
-    }
+async function saveLike(vers_email) {
+    try {
+        const res = await fetch(`${API_URL}/like`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ vers_email })
+        });
+        return await res.json();
+    } catch { return null; }
 }
 
 // ========================
@@ -43,7 +66,20 @@ async function saveLike(de, vers) {
 // ========================
 
 async function getChatAsync() {
-    return await apiGetMessages();
+    try {
+        const user = getUser();
+        if (!user) return [];
+        const res = await fetch(`${API_URL}/messages?with=all`, { headers: getAuthHeaders() });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return data.map(m => ({
+            id: m.id,
+            from: m.from_email,
+            to: m.to_email,
+            text: m.texte,
+            time: m.temps
+        }));
+    } catch { return []; }
 }
 
 function getChat() {
@@ -51,9 +87,23 @@ function getChat() {
 }
 
 async function saveMessage(from, to, texte, temps) {
-    // Sauvegarde en API ET localStorage
-    await apiEnvoyerMessage(from, to, texte, temps);
-    let messages = getChat();
-    messages.push({ from, to, text: texte, time: temps, id: Date.now() });
-    localStorage.setItem("chat_messages", JSON.stringify(messages));
+    try {
+        await fetch(`${API_URL}/message`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ to_email: to, texte })
+        });
+    } catch { return null; }
+}
+
+// ========================
+// 📊 STATS
+// ========================
+
+function getStats() {
+    return {
+        inscriptions: 0, connexions: 0, connexionsEchouees: 0,
+        signalements: 0, messages: 0, likes: 0, matchs: 0,
+        erreurs: 0, abonnements: 0
+    };
 }
