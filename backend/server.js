@@ -168,10 +168,11 @@ app.put('/api/user/:email', authenticateToken, async (req, res) => {
   const { email } = req.params;
   if (email !== req.user.email) return res.status(403).json({ error: 'Action non autorisée.' });
   const { pseudo, ville, description, profession, interets, taille, photo, photos } = req.body;
+  const tailleVal = taille && taille !== '' ? parseInt(taille) : null;
   try {
     await db.promise().query(
       `UPDATE utilisateurs SET pseudo=?, ville=?, description=?, profession=?, interets=?, taille=?, photo=?, photos=? WHERE email=?`,
-      [pseudo, ville, description, profession, interets, taille, photo, photos, email]
+      [pseudo, ville, description, profession, interets, tailleVal, photo, photos, email]
     );
     res.json({ message: 'Profil mis à jour.' });
   } catch (err) {
