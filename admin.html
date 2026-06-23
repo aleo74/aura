@@ -31,8 +31,11 @@
         .log-info { flex: 1; color: #888; }
         .log-badge { font-size: 11px; padding: 3px 10px; border-radius: 100px; white-space: nowrap; }
         .badge-green { background: #00ff0018; color: #00cc00; border: 0.5px solid #00ff0033; }
+        .badge-orange { background: #ff880018; color: #ff8800; border: 0.5px solid #ff880033; }
         .badge-red { background: #ff444418; color: #ff6b6b; border: 0.5px solid #ff444433; }
         .badge-pink { background: #e8457a18; color: #e8457a; border: 0.5px solid #e8457a33; }
+        .score-bar { height: 6px; border-radius: 3px; background: #ffffff10; margin-top: 4px; overflow: hidden; }
+        .score-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
         .empty { padding: 20px; text-align: center; color: #333; font-size: 13px; }
         .login-form { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 2rem; max-width: 400px; margin: 5rem auto; }
         .login-form h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 1rem; }
@@ -43,7 +46,6 @@
         .error-msg { font-size: 12px; color: #ff6b6b; margin-bottom: 10px; display: none; }
         .btn-danger { background: transparent; color: #ff6b6b; border: 0.5px solid #ff444433; border-radius: 8px; padding: 4px 10px; font-size: 11px; cursor: pointer; }
         .btn-danger:hover { background: #ff444418; }
-        .user-photo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #333; }
     </style>
 </head>
 <body>
@@ -77,6 +79,7 @@
 
             <div class="tabs">
                 <div class="tab active" onclick="switchTab('utilisateurs', this)">👥 Utilisateurs</div>
+                <div class="tab" onclick="switchTab('scores', this)">🛡️ Scores</div>
                 <div class="tab" onclick="switchTab('messages', this)">💬 Messages</div>
                 <div class="tab" onclick="switchTab('likes', this)">❤️ Likes</div>
                 <div class="tab" onclick="switchTab('signalements', this)">🚨 Signalements</div>
@@ -92,7 +95,7 @@
     </div>
 
     <script type="module">
-        const API_URL = 'https://aura-production-aa51.up.railway.app/api';
+        const API_URL = 'https://aura-backend-dmm6.onrender.com/api';
         const ADMIN_PASSWORD = "Aura@Admin2024!";
         let adminToken = null;
 
@@ -102,7 +105,6 @@
                 document.getElementById("loginError").style.display = "block";
                 return;
             }
-            // Connexion admin pour obtenir un token
             const res = await fetch(`${API_URL}/admin/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -155,6 +157,30 @@
             `).join('');
         }
 
+        async function chargerScores() {
+            const data = await authFetch('/admin/scores');
+            const container = document.getElementById("tableContainer");
+            if (!data.length) { container.innerHTML = '<div class="empty">Aucun utilisateur</div>'; return; }
+            const sorted = data.sort((a, b) => a.score - b.score);
+            container.innerHTML = sorted.map(u => {
+                const couleur = u.niveau === 'valide' ? '#00cc00' : u.niveau === 'suspect' ? '#ff8800' : '#ff4444';
+                const badge = u.niveau === 'valide' ? 'badge-green' : u.niveau === 'suspect' ? 'badge-orange' : 'badge-red';
+                const emoji = u.niveau === 'valide' ? '✅' : u.niveau === 'suspect' ? '⚠️' : '🚨';
+                return `
+                <div class="log-row">
+                    <div class="log-info">
+                        <strong style="color:#fff;">${u.pseudo}</strong> — ${u.email}<br>
+                        <div class="score-bar"><div class="score-fill" style="width:${u.score}%;background:${couleur};"></div></div>
+                        <span style="font-size:11px;color:#444;">${u.flags.join(' · ') || 'Aucun flag'}</span>
+                    </div>
+                    <div style="text-align:right;min-width:80px;">
+                        <div style="font-family:Syne,sans-serif;font-size:18px;font-weight:700;color:${couleur};">${u.score}/100</div>
+                        <span class="log-badge ${badge}">${emoji} ${u.niveau}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
         async function chargerMessages() {
             const data = await authFetch('/admin/messages');
             const container = document.getElementById("tableContainer");
@@ -197,9 +223,10 @@
         window.switchTab = function(tab, el) {
             document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
             el.classList.add('active');
-            const titres = { utilisateurs: '👥 Utilisateurs', messages: '💬 Messages', likes: '❤️ Likes', signalements: '🚨 Signalements' };
+            const titres = { utilisateurs: '👥 Utilisateurs', scores: '🛡️ Scores de confiance', messages: '💬 Messages', likes: '❤️ Likes', signalements: '🚨 Signalements' };
             document.getElementById('sectionTitle').textContent = titres[tab];
             if (tab === 'utilisateurs') chargerUtilisateurs();
+            else if (tab === 'scores') chargerScores();
             else if (tab === 'messages') chargerMessages();
             else if (tab === 'likes') chargerLikes();
             else if (tab === 'signalements') chargerSignalements();
