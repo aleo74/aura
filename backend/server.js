@@ -485,11 +485,14 @@ app.put('/api/user/geo', authenticateToken, async (req, res) => {
   }
 });
 
-// Découverte avec matching bidirectionnel + score
 app.get('/api/decouverte', authenticateToken, async (req, res) => {
   try {
     const [[moi]] = await db.promise().query('SELECT * FROM utilisateurs WHERE email = ?', [req.user.email]);
     if (!moi) return res.status(404).json({ error: 'Utilisateur introuvable.' });
+
+    // Mes préférences privées
+    const [mesPrefsRows] = await db.promise().query('SELECT * FROM preferences WHERE email = ?', [req.user.email]);
+    const mesPrefs = mesPrefsRows[0] || null;
 
     const radius = moi.seek_radius_km || 50;
     const seekGenre = moi.seek_genre || 'ALL';
@@ -499,57 +502,49 @@ app.get('/api/decouverte', authenticateToken, async (req, res) => {
     const monAge = moi.naissance ? new Date().getFullYear() - new Date(moi.naissance).getFullYear() : 25;
     const mesInterets = moi.interets ? moi.interets.split(',').map(i => i.trim().toLowerCase()) : [];
 
-    // Récupérer les profils bloqués
     const [bloques] = await db.promise().query('SELECT vers_email FROM blocages WHERE de_email = ?', [req.user.email]);
     const emailsBloques = bloques.map(b => b.vers_email);
 
-    // Récupérer tous les utilisateurs
     const [users] = await db.promise().query(
-      `SELECT id, email, pseudo, ville, sexe, recherche, profession, interets, description, photo, photos, taille, naissance, lat, lon, seek_genre, seek_age_min, seek_age_max, seek_radius_km
-       FROM utilisateurs WHERE email != ? AND verifie = true`,
+      `SELECT u.*, p.fumeur as pref_fumeur, p.enfants as pref_enfants, p.animaux as pref_animaux, p.sport as pref_sport, p.sortie as pref_sortie
+       FROM utilisateurs u
+       LEFT JOIN preferences p ON p.email = u.email
+       WHERE u.email != ? AND u.verifie = true`,
       [req.user.email]
     );
 
     const profils = users
       .filter(u => {
-        // Exclure les bloqués
         if (emailsBloques.includes(u.email)) return false;
-
-        // Calcul âge
         const age = u.naissance ? new Date().getFullYear() - new Date(u.naissance).getFullYear() : 25;
-
-        // Filtre genre bidirectionnel
         const jeChercheGenre = seekGenre === 'ALL' || u.sexe === seekGenre;
         const ilChercheMon = !u.seek_genre || u.seek_genre === 'ALL' || u.seek_genre === monSexe;
-
-        // Filtre âge bidirectionnel
         const sonAgeMeConvient = age >= seekAgeMin && age <= seekAgeMax;
         const monAgeLuiConvient = !u.seek_age_min || (monAge >= u.seek_age_min && monAge <= (u.seek_age_max || 99));
-
-        // Filtre distance (si les deux ont des coordonnées)
         let distanceOk = true;
-        let distanceKm = null;
         if (moi.lat && moi.lon && u.lat && u.lon) {
-          distanceKm = calculerDistance(moi.lat, moi.lon, u.lat, u.lon);
-          distanceOk = distanceKm <= radius && distanceKm <= (u.seek_radius_km || 999);
+          const d = calculerDistance(moi.lat, moi.lon, u.lat, u.lon);
+          distanceOk = d <= radius && d <= (u.seek_radius_km || 999);
         }
-
         return jeChercheGenre && ilChercheMon && sonAgeMeConvient && monAgeLuiConvient && distanceOk;
       })
       .map(u => {
         const age = u.naissance ? new Date().getFullYear() - new Date(u.naissance).getFullYear() : 25;
         const sesInterets = u.interets ? u.interets.split(',').map(i => i.trim().toLowerCase()) : [];
         const interetsCommuns = mesInterets.filter(i => sesInterets.includes(i));
+        const sesPrefs = { fumeur: u.pref_fumeur, enfants: u.pref_enfants, animaux: u.pref_animaux, sport: u.pref_sport, sortie: u.pref_sortie };
 
-        // Score matching
         let score = 0;
-        // Intérêts (60%)
+
+        // Intérêts (40%)
         const maxInterets = Math.max(mesInterets.length, sesInterets.length, 1);
-        score += (interetsCommuns.length / maxInterets) * 60;
+        score += (interetsCommuns.length / maxInterets) * 40;
+
         // Profil complet (20%)
         if (u.photo) score += 10;
         if (u.description) score += 5;
         if (u.ville) score += 5;
+
         // Distance (20%)
         let distanceKm = null;
         if (moi.lat && moi.lon && u.lat && u.lon) {
@@ -559,21 +554,23 @@ app.get('/api/decouverte', authenticateToken, async (req, res) => {
           score += 10;
         }
 
+        // Préférences privées (20%)
+        if (mesPrefs && sesPrefs) {
+          let prefScore = 0, prefTotal = 0;
+          if (mesPrefs.fumeur !== null && sesPrefs.fumeur !== null) { prefTotal += 5; if (mesPrefs.fumeur === sesPrefs.fumeur) prefScore += 5; }
+          if (mesPrefs.enfants !== null && sesPrefs.enfants !== null) { prefTotal += 5; if (mesPrefs.enfants === sesPrefs.enfants) prefScore += 5; }
+          if (mesPrefs.animaux !== null && sesPrefs.animaux !== null) { prefTotal += 5; if (mesPrefs.animaux === sesPrefs.animaux) prefScore += 5; }
+          if (mesPrefs.sport !== null && sesPrefs.sport !== null) { prefTotal += 5; if (Math.abs(mesPrefs.sport - sesPrefs.sport) <= 1) prefScore += 5; }
+          score += prefTotal > 0 ? (prefScore / prefTotal) * 20 : 10;
+        } else {
+          score += 10;
+        }
+
         return {
-          id: u.id,
-          email: u.email,
-          pseudo: u.pseudo,
-          ville: u.ville,
-          age,
-          sexe: u.sexe,
-          recherche: u.recherche,
-          profession: u.profession,
-          description: u.description,
-          photo: u.photo,
-          photos: u.photos,
-          taille: u.taille,
-          interets: u.interets,
-          interetsCommuns,
+          id: u.id, email: u.email, pseudo: u.pseudo, ville: u.ville, age,
+          sexe: u.sexe, recherche: u.recherche, profession: u.profession,
+          description: u.description, photo: u.photo, photos: u.photos,
+          taille: u.taille, interets: u.interets, interetsCommuns,
           score: Math.round(score),
           distanceKm: distanceKm ? Math.round(distanceKm) : null
         };
@@ -597,6 +594,34 @@ function calculerDistance(lat1, lon1, lat2, lon2) {
     Math.sin(dLon/2) * Math.sin(dLon/2);
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
+// Sauvegarder ses préférences privées
+app.post('/api/preferences', authenticateToken, async (req, res) => {
+  const { fumeur, enfants, animaux, sport, sortie, politique, religion, valeurs, deal_breakers } = req.body;
+  try {
+    await db.promise().query(
+      `INSERT INTO preferences (email, fumeur, enfants, animaux, sport, sortie, politique, religion, valeurs, deal_breakers)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE fumeur=?, enfants=?, animaux=?, sport=?, sortie=?, politique=?, religion=?, valeurs=?, deal_breakers=?`,
+      [req.user.email, fumeur, enfants, animaux, sport, sortie, politique, religion, valeurs, deal_breakers,
+       fumeur, enfants, animaux, sport, sortie, politique, religion, valeurs, deal_breakers]
+    );
+    res.json({ message: 'Préférences sauvegardées.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
+
+// Récupérer ses préférences
+app.get('/api/preferences', authenticateToken, async (req, res) => {
+  try {
+    const [rows] = await db.promise().query('SELECT * FROM preferences WHERE email = ?', [req.user.email]);
+    res.json(rows[0] || {});
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+});
 
 // ─── Démarrage ───────────────────────────────────────────────
 const PORT = process.env.PORT || 8080;
