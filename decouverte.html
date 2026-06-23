@@ -160,48 +160,78 @@
         <p class="hint">Glisse à droite pour liker, à gauche pour passer</p>
     </div>
 
-    <script type="module" src="JS/api.js"></script>
     <script src="JS/Storage.js"></script>
-    <script src="JS/logs.js"></script>
-    <script src="JS/cookies.js"></script>
-    <script src="JS/Auth.js"></script>
-    <script src="JS/signalement.js"></script>
-    <script src="JS/Chat.js"></script>
-    <script>
-        let me = getUser();
-        if (!me) window.location.href = "connexion.html";
+<script src="JS/logs.js"></script>
+<script src="JS/cookies.js"></script>
+<script src="JS/Auth.js"></script>
+<script src="JS/signalement.js"></script>
+<script src="JS/Chat.js"></script>
+<script>
+    const API_URL_DEC = 'https://aura-backend-dmm6.onrender.com/api';
+    let me = getUser();
+    if (!me) window.location.href = "connexion.html";
 
-        document.getElementById("navPseudo").textContent = me.pseudo;
-        document.getElementById("navProfilBtn").addEventListener("click", (e) => {
-            e.stopPropagation();
-            document.getElementById("navDropdown").classList.toggle("open");
+    document.getElementById("navPseudo").textContent = me.pseudo;
+    document.getElementById("navProfilBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("navDropdown").classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+        document.getElementById("navDropdown").classList.remove("open");
+        if (!document.getElementById("filtresPanel").contains(e.target) &&
+            !document.getElementById("filtresBtn").contains(e.target)) {
+            document.getElementById("filtresPanel").classList.remove("open");
+            document.getElementById("filtresBtn").classList.remove("active");
+        }
+    });
+
+    // ========================
+    // 📍 GÉOLOCALISATION
+    // ========================
+
+    async function demanderGeo() {
+        return new Promise((resolve) => {
+            if (!navigator.geolocation) { resolve(null); return; }
+            navigator.geolocation.getCurrentPosition(
+                pos => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+                () => resolve(null),
+                { timeout: 5000 }
+            );
         });
-        document.addEventListener("click", (e) => {
-            document.getElementById("navDropdown").classList.remove("open");
-            if (!document.getElementById("filtresPanel").contains(e.target) &&
-                !document.getElementById("filtresBtn").contains(e.target)) {
-                document.getElementById("filtresPanel").classList.remove("open");
-                document.getElementById("filtresBtn").classList.remove("active");
-            }
+    }
+
+    async function sauvegarderPreferences(prefs) {
+        const token = localStorage.getItem('aura_token');
+        await fetch(`${API_URL_DEC}/user/geo`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify(prefs)
         });
+    }
 
-        // ========================
-        // 🎯 FILTRES
-        // ========================
+    // ========================
+    // 🎯 FILTRES
+    // ========================
 
-        let filtres = { sexe: "", recherche: "", ageMax: 60, ville: "", photo: "" };
-        let allUsers = [];
-        let users = [];
-        let index = 0;
+    let filtres = { sexe: "", recherche: "", ageMax: 60, ville: "", photo: "" };
+    let allUsers = [];
+    let users = [];
+    let index = 0;
 
-        // Charger les users depuis l'API
-        getUsersAsync().then(data => {
-            allUsers = data.filter(u => u.email !== me.email);
+    async function chargerProfils() {
+        const token = localStorage.getItem('aura_token');
+        try {
+            const res = await fetch(`${API_URL_DEC}/decouverte`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            allUsers = data;
             users = [...allUsers];
 
             // Remplir les villes
             let villes = [...new Set(allUsers.map(u => u.ville).filter(Boolean))].sort();
             let filtreVilleSelect = document.getElementById("filtreVille");
+            filtreVilleSelect.innerHTML = '<option value="">Toutes les villes</option>';
             villes.forEach(v => {
                 let opt = document.createElement("option");
                 opt.value = v;
@@ -210,217 +240,233 @@
             });
 
             showCard();
-        });
-
-        document.getElementById("filtreAgeMax").addEventListener("input", (e) => {
-            document.getElementById("ageMaxLabel").textContent = e.target.value + " ans";
-        });
-
-        document.getElementById("filtresBtn").addEventListener("click", (e) => {
-            e.stopPropagation();
-            document.getElementById("filtresPanel").classList.toggle("open");
-            document.getElementById("filtresBtn").classList.toggle("active");
-        });
-
-        document.getElementById("btnAppliquer").addEventListener("click", () => {
-            filtres.sexe = document.getElementById("filtreSexe").value;
-            filtres.recherche = document.getElementById("filtreRecherche").value;
-            filtres.ageMax = parseInt(document.getElementById("filtreAgeMax").value);
-            filtres.ville = document.getElementById("filtreVille").value;
-            filtres.photo = document.getElementById("filtrePhoto").value;
-            appliquerFiltres();
-            document.getElementById("filtresPanel").classList.remove("open");
-            document.getElementById("filtresBtn").classList.remove("active");
-        });
-
-        document.getElementById("btnReset").addEventListener("click", () => {
-            filtres = { sexe: "", recherche: "", ageMax: 60, ville: "", photo: "" };
-            document.getElementById("filtreSexe").value = "";
-            document.getElementById("filtreRecherche").value = "";
-            document.getElementById("filtreAgeMax").value = 60;
-            document.getElementById("ageMaxLabel").textContent = "60 ans";
-            document.getElementById("filtreVille").value = "";
-            document.getElementById("filtrePhoto").value = "";
-            appliquerFiltres();
-        });
-
-        function appliquerFiltres() {
-            users = allUsers.filter(u => {
-                let age = u.naissance ? new Date().getFullYear() - new Date(u.naissance).getFullYear() : 99;
-                if (filtres.sexe && u.sexe !== filtres.sexe) return false;
-                if (filtres.recherche && u.recherche !== filtres.recherche) return false;
-                if (age > filtres.ageMax) return false;
-                if (filtres.ville && u.ville !== filtres.ville) return false;
-                if (filtres.photo === "oui" && !u.photo) return false;
-                return true;
-            });
-
-            let nbFiltres = [filtres.sexe, filtres.recherche, filtres.ville, filtres.photo].filter(Boolean).length;
-            if (filtres.ageMax !== 60) nbFiltres++;
-            let badge = document.getElementById("filtresBadge");
-            badge.textContent = nbFiltres;
-            badge.classList.toggle("show", nbFiltres > 0);
-            document.getElementById("filtresBtn").classList.toggle("active", nbFiltres > 0);
-
-            index = 0;
-            document.getElementById("btns").style.display = "flex";
-            showCard();
+        } catch (err) {
+            console.error(err);
         }
+    }
 
-        // ========================
-        // 🃏 CARDS
-        // ========================
-
-        function getAge(naissance) {
-            if (!naissance) return "?";
-            return new Date().getFullYear() - new Date(naissance).getFullYear();
-        }
-
-        function buildCard(u) {
-            let card = document.createElement("div");
-            card.className = "card";
-            card.innerHTML = `
-                <div class="stamp-like" id="stampLike">❤️ LIKE</div>
-                <div class="stamp-nope" id="stampNope">✕ NOPE</div>
-                ${u.photo ? `<img class="card-photo" src="${u.photo}">` : `<div class="card-photo-placeholder">👤</div>`}
-                <div class="card-body">
-                    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-                        <div class="card-name">${u.pseudo}, ${getAge(u.naissance)} ans</div>
-                        <button onclick="event.stopPropagation(); ouvrirSignalement('${u.email}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:16px;padding:4px;" title="Signaler">⚠️</button>
-                    </div>
-                    <div class="card-meta">
-                        <span>📍 ${u.ville || "Ville inconnue"}</span>
-                        <span>🎯 ${u.recherche || ""}</span>
-                        ${u.taille ? `<span>📏 ${u.taille} cm</span>` : ""}
-                    </div>
-                    <p class="card-desc">${u.description || "Pas de description."}</p>
-                    <div class="card-interets">
-                        ${u.interets ? u.interets.split(",").map(i => `<span class="card-badge">${i.trim()}</span>`).join("") : ""}
-                    </div>
-                </div>
-            `;
-
-            let photo = card.querySelector(".card-photo, .card-photo-placeholder");
-            if (photo) {
-                photo.style.cursor = "pointer";
-                photo.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    window.location.href = `profil-public.html?email=${encodeURIComponent(u.email)}&source=decouverte`;
+    // Demander geo au premier chargement si pas encore fait
+    async function init() {
+        const geoFait = localStorage.getItem('aura_geo_done');
+        if (!geoFait) {
+            const coords = await demanderGeo();
+            if (coords) {
+                await sauvegarderPreferences({
+                    lat: coords.lat,
+                    lon: coords.lon,
+                    seek_genre: me.sexe === 'Homme' ? 'Femme' : me.sexe === 'Femme' ? 'Homme' : 'ALL',
+                    seek_age_min: 18,
+                    seek_age_max: 60,
+                    seek_radius_km: 50
                 });
+                localStorage.setItem('aura_geo_done', '1');
             }
-            return card;
         }
+        chargerProfils();
+    }
 
-        function showMatchPopup(email) {
-            let contact = allUsers.find(u => u.email === email);
-            if (!contact) return;
-            logMatch(me.email, email);
-            let overlay = document.createElement("div");
-            overlay.id = "matchOverlay";
-            overlay.style.cssText = `position:fixed;inset:0;background:#00000099;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;animation:fadeIn 0.3s ease;`;
-            overlay.innerHTML = `
-                <div style="background:#161616;border:0.5px solid #e8457a44;border-radius:24px;padding:2.5rem 2rem;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);">
-                    <div style="font-size:52px;margin-bottom:0.5rem;animation:float 2s ease infinite;">❤️</div>
-                    <h2 style="font-family:Syne,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;margin-bottom:0.5rem;color:#fff;">C'est un match !</h2>
-                    <p style="font-size:13px;color:#555;margin-bottom:1.5rem;">Toi et <span style="color:#e8457a;font-weight:500;">${contact.pseudo}</span> vous vous aimez mutuellement 🎉</p>
-                    <div style="display:flex;justify-content:center;gap:16px;margin-bottom:1.5rem;">
-                        <div style="width:64px;height:64px;border-radius:50%;border:3px solid #e8457a;background:#e8457a22;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;">${me.photo ? `<img src="${me.photo}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}</div>
-                        <div style="display:flex;align-items:center;color:#e8457a;font-size:22px;">💞</div>
-                        <div style="width:64px;height:64px;border-radius:50%;border:3px solid #e8457a;background:#e8457a22;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;">${contact.photo ? `<img src="${contact.photo}" style="width:100%;height:100%;object-fit:cover;">` : "👤"}</div>
-                    </div>
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                        <button id="matchMsgBtn" style="background:#e8457a;color:#fff;border:none;border-radius:10px;padding:12px;font-family:Syne,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">💬 Envoyer un message</button>
-                        <button id="matchCloseBtn" style="background:transparent;color:#555;border:0.5px solid #ffffff20;border-radius:10px;padding:12px;font-family:Inter,sans-serif;font-size:13px;cursor:pointer;">Continuer</button>
-                    </div>
+    init();
+
+    document.getElementById("filtreAgeMax").addEventListener("input", (e) => {
+        document.getElementById("ageMaxLabel").textContent = e.target.value + " ans";
+    });
+
+    document.getElementById("filtresBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.getElementById("filtresPanel").classList.toggle("open");
+        document.getElementById("filtresBtn").classList.toggle("active");
+    });
+
+    document.getElementById("btnAppliquer").addEventListener("click", () => {
+        filtres.sexe = document.getElementById("filtreSexe").value;
+        filtres.recherche = document.getElementById("filtreRecherche").value;
+        filtres.ageMax = parseInt(document.getElementById("filtreAgeMax").value);
+        filtres.ville = document.getElementById("filtreVille").value;
+        filtres.photo = document.getElementById("filtrePhoto").value;
+        appliquerFiltres();
+        document.getElementById("filtresPanel").classList.remove("open");
+        document.getElementById("filtresBtn").classList.remove("active");
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+        filtres = { sexe: "", recherche: "", ageMax: 60, ville: "", photo: "" };
+        document.getElementById("filtreSexe").value = "";
+        document.getElementById("filtreRecherche").value = "";
+        document.getElementById("filtreAgeMax").value = 60;
+        document.getElementById("ageMaxLabel").textContent = "60 ans";
+        document.getElementById("filtreVille").value = "";
+        document.getElementById("filtrePhoto").value = "";
+        appliquerFiltres();
+    });
+
+    function appliquerFiltres() {
+        users = allUsers.filter(u => {
+            if (filtres.sexe && u.sexe !== filtres.sexe) return false;
+            if (filtres.recherche && u.recherche !== filtres.recherche) return false;
+            if (u.age > filtres.ageMax) return false;
+            if (filtres.ville && u.ville !== filtres.ville) return false;
+            if (filtres.photo === "oui" && !u.photo) return false;
+            return true;
+        });
+
+        let nbFiltres = [filtres.sexe, filtres.recherche, filtres.ville, filtres.photo].filter(Boolean).length;
+        if (filtres.ageMax !== 60) nbFiltres++;
+        let badge = document.getElementById("filtresBadge");
+        badge.textContent = nbFiltres;
+        badge.classList.toggle("show", nbFiltres > 0);
+        document.getElementById("filtresBtn").classList.toggle("active", nbFiltres > 0);
+
+        index = 0;
+        document.getElementById("btns").style.display = "flex";
+        showCard();
+    }
+
+    // ========================
+    // 🃏 CARDS
+    // ========================
+
+    function buildCard(u) {
+        let card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+            <div class="stamp-like" id="stampLike">❤️ LIKE</div>
+            <div class="stamp-nope" id="stampNope">✕ NOPE</div>
+            ${u.photo ? `<img class="card-photo" src="${u.photo}">` : `<div class="card-photo-placeholder">👤</div>`}
+            <div class="card-body">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                    <div class="card-name">${u.pseudo}, ${u.age || "?"} ans</div>
+                    <button onclick="event.stopPropagation(); ouvrirSignalement('${u.email}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:16px;padding:4px;" title="Signaler">⚠️</button>
+                </div>
+                <div class="card-meta">
+                    <span>📍 ${u.ville || "Ville inconnue"}</span>
+                    ${u.distanceKm ? `<span>📏 ${u.distanceKm} km</span>` : ""}
+                    <span>🎯 ${u.recherche || ""}</span>
+                    ${u.taille ? `<span>📐 ${u.taille} cm</span>` : ""}
+                </div>
+                ${u.score !== undefined ? `<div style="font-size:11px;color:#e8457a;margin-bottom:6px;">💞 Score de compatibilité : ${u.score}%</div>` : ""}
+                <p class="card-desc">${u.description || "Pas de description."}</p>
+                <div class="card-interets">
+                    ${u.interets ? u.interets.split(",").map(i => {
+                        const commun = u.interetsCommuns && u.interetsCommuns.includes(i.trim().toLowerCase());
+                        return `<span class="card-badge" style="${commun ? 'border-color:#e8457a44;color:#e8457a;' : ''}">${i.trim()}</span>`;
+                    }).join("") : ""}
+                </div>
+            </div>
+        `;
+
+        let photo = card.querySelector(".card-photo, .card-photo-placeholder");
+        if (photo) {
+            photo.style.cursor = "pointer";
+            photo.addEventListener("click", (e) => {
+                e.stopPropagation();
+                window.location.href = `profil-public.html?email=${encodeURIComponent(u.email)}&source=decouverte`;
+            });
+        }
+        return card;
+    }
+
+    function showMatchPopup(email) {
+        let contact = allUsers.find(u => u.email === email);
+        if (!contact) return;
+        let overlay = document.createElement("div");
+        overlay.style.cssText = `position:fixed;inset:0;background:#00000099;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;animation:fadeIn 0.3s ease;`;
+        overlay.innerHTML = `
+            <div style="background:#161616;border:0.5px solid #e8457a44;border-radius:24px;padding:2.5rem 2rem;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);">
+                <div style="font-size:52px;margin-bottom:0.5rem;">❤️</div>
+                <h2 style="font-family:Syne,sans-serif;font-size:26px;font-weight:700;letter-spacing:-1px;margin-bottom:0.5rem;color:#fff;">C'est un match !</h2>
+                <p style="font-size:13px;color:#555;margin-bottom:1.5rem;">Toi et <span style="color:#e8457a;font-weight:500;">${contact.pseudo}</span> vous vous aimez mutuellement 🎉</p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                    <button id="matchMsgBtn" style="background:#e8457a;color:#fff;border:none;border-radius:10px;padding:12px;font-family:Syne,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">💬 Message</button>
+                    <button id="matchCloseBtn" style="background:transparent;color:#555;border:0.5px solid #ffffff20;border-radius:10px;padding:12px;font-family:Inter,sans-serif;font-size:13px;cursor:pointer;">Continuer</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+        document.getElementById("matchMsgBtn").addEventListener("click", () => { overlay.remove(); ouvrirChat(email); });
+        document.getElementById("matchCloseBtn").addEventListener("click", () => overlay.remove());
+    }
+
+    function showCard() {
+        let deck = document.getElementById("deck");
+        deck.innerHTML = "";
+        if (index >= users.length) {
+            deck.innerHTML = `
+                <div class="empty-state">
+                    <h2>C'est tout ! 😊</h2>
+                    <p>${users.length === 0 ? "Aucun profil ne correspond à tes critères." : "Reviens plus tard !"}</p>
                 </div>
             `;
-            document.body.appendChild(overlay);
-            document.getElementById("matchMsgBtn").addEventListener("click", () => { overlay.remove(); ouvrirChat(email); });
-            document.getElementById("matchCloseBtn").addEventListener("click", () => overlay.remove());
-            overlay.addEventListener("click", e => { if (e.target === overlay) overlay.remove(); });
+            document.getElementById("btns").style.display = "none";
+            return;
         }
+        let card = buildCard(users[index]);
+        deck.appendChild(card);
+        initSwipe(card);
+    }
 
-        function showCard() {
-            let deck = document.getElementById("deck");
-            deck.innerHTML = "";
-            if (index >= users.length) {
-                deck.innerHTML = `
-                    <div class="empty-state">
-                        <h2>C'est tout ! 😊</h2>
-                        <p>${users.length === 0 ? "Aucun profil ne correspond à tes filtres." : "Reviens plus tard pour découvrir de nouveaux profils."}</p>
-                        ${users.length === 0 ? `<button onclick="document.getElementById('btnReset').click()" style="margin-top:1rem;background:#e8457a;color:#fff;border:none;border-radius:10px;padding:10px 20px;font-family:Syne,sans-serif;font-size:13px;font-weight:700;cursor:pointer;">🔄 Réinitialiser les filtres</button>` : ""}
-                    </div>
-                `;
-                document.getElementById("btns").style.display = "none";
-                return;
+    async function doLike() {
+        let u = users[index];
+        if (!u) return;
+        const token = localStorage.getItem('aura_token');
+        const res = await fetch(`${API_URL_DEC}/like`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ vers_email: u.email })
+        });
+        const data = await res.json();
+        if (data.match) setTimeout(() => showMatchPopup(u.email), 500);
+        animateCard("like");
+    }
+
+    function doNope() { animateCard("nope"); }
+
+    function animateCard(dir) {
+        let card = document.querySelector(".card");
+        if (!card) return;
+        let x = dir === "like" ? 600 : -600;
+        card.style.transition = "transform 0.4s ease, opacity 0.4s";
+        card.style.transform = `translateX(${x}px) rotate(${dir === "like" ? 20 : -20}deg)`;
+        card.style.opacity = "0";
+        setTimeout(() => { index++; showCard(); }, 400);
+    }
+
+    function initSwipe(card) {
+        let startX = 0, currentX = 0, isDragging = false;
+        function onStart(x) { startX = x; isDragging = true; card.style.transition = "none"; }
+        function onMove(x) {
+            if (!isDragging) return;
+            currentX = x - startX;
+            card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.08}deg)`;
+            let stampLike = card.querySelector("#stampLike");
+            let stampNope = card.querySelector("#stampNope");
+            if (currentX > 30) { stampLike.style.opacity = Math.min(currentX / 100, 1); stampNope.style.opacity = 0; }
+            else if (currentX < -30) { stampNope.style.opacity = Math.min(-currentX / 100, 1); stampLike.style.opacity = 0; }
+            else { stampLike.style.opacity = 0; stampNope.style.opacity = 0; }
+        }
+        function onEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            if (currentX > 100) doLike();
+            else if (currentX < -100) doNope();
+            else {
+                card.style.transition = "transform 0.3s ease";
+                card.style.transform = "translateX(0) rotate(0deg)";
+                card.querySelector("#stampLike").style.opacity = 0;
+                card.querySelector("#stampNope").style.opacity = 0;
             }
-            let card = buildCard(users[index]);
-            deck.appendChild(card);
-            initSwipe(card);
+            currentX = 0;
         }
+        card.addEventListener("mousedown", e => onStart(e.clientX));
+        window.addEventListener("mousemove", e => onMove(e.clientX));
+        window.addEventListener("mouseup", onEnd);
+        card.addEventListener("touchstart", e => onStart(e.touches[0].clientX));
+        card.addEventListener("touchmove", e => onMove(e.touches[0].clientX));
+        card.addEventListener("touchend", onEnd);
+    }
 
-        async function doLike() {
-            let u = users[index];
-            let likes = getLikes();
-            if (!likes.find(l => l.de === me.email && l.vers === u.email)) {
-                await saveLike(me.email, u.email);
-                logLike(me.email, u.email);
-                let likesAPI = await getLikesAsync();
-                let isMatch = likesAPI.find(l => l.de === u.email && l.vers === me.email);
-                if (isMatch) setTimeout(() => showMatchPopup(u.email), 500);
-            }
-            animateCard("like");
-        }
-
-        function doNope() { animateCard("nope"); }
-
-        function animateCard(dir) {
-            let card = document.querySelector(".card");
-            if (!card) return;
-            let x = dir === "like" ? 600 : -600;
-            card.style.transition = "transform 0.4s ease, opacity 0.4s";
-            card.style.transform = `translateX(${x}px) rotate(${dir === "like" ? 20 : -20}deg)`;
-            card.style.opacity = "0";
-            setTimeout(() => { index++; showCard(); }, 400);
-        }
-
-        function initSwipe(card) {
-            let startX = 0, currentX = 0, isDragging = false;
-            function onStart(x) { startX = x; isDragging = true; card.style.transition = "none"; }
-            function onMove(x) {
-                if (!isDragging) return;
-                currentX = x - startX;
-                card.style.transform = `translateX(${currentX}px) rotate(${currentX * 0.08}deg)`;
-                let stampLike = card.querySelector("#stampLike");
-                let stampNope = card.querySelector("#stampNope");
-                if (currentX > 30) { stampLike.style.opacity = Math.min(currentX / 100, 1); stampNope.style.opacity = 0; }
-                else if (currentX < -30) { stampNope.style.opacity = Math.min(-currentX / 100, 1); stampLike.style.opacity = 0; }
-                else { stampLike.style.opacity = 0; stampNope.style.opacity = 0; }
-            }
-            function onEnd() {
-                if (!isDragging) return;
-                isDragging = false;
-                if (currentX > 100) doLike();
-                else if (currentX < -100) doNope();
-                else {
-                    card.style.transition = "transform 0.3s ease";
-                    card.style.transform = "translateX(0) rotate(0deg)";
-                    card.querySelector("#stampLike").style.opacity = 0;
-                    card.querySelector("#stampNope").style.opacity = 0;
-                }
-                currentX = 0;
-            }
-            card.addEventListener("mousedown", e => onStart(e.clientX));
-            window.addEventListener("mousemove", e => onMove(e.clientX));
-            window.addEventListener("mouseup", onEnd);
-            card.addEventListener("touchstart", e => onStart(e.touches[0].clientX));
-            card.addEventListener("touchmove", e => onMove(e.touches[0].clientX));
-            card.addEventListener("touchend", onEnd);
-        }
-
-        document.getElementById("btnLike").addEventListener("click", doLike);
-        document.getElementById("btnNope").addEventListener("click", doNope);
-        document.getElementById("btnMsg").addEventListener("click", () => { if (users[index]) ouvrirChat(users[index].email); });
-    </script>
+    document.getElementById("btnLike").addEventListener("click", doLike);
+    document.getElementById("btnNope").addEventListener("click", doNope);
+    document.getElementById("btnMsg").addEventListener("click", () => { if (users[index]) ouvrirChat(users[index].email); });
+</script>
 </body>
 </html>
