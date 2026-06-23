@@ -366,15 +366,6 @@ async function envoyerChatPopup(email, id) {
     }
 }
 
-    // Sauvegarder via API ET localStorage
-    await saveMessage(user.email, email, text, temps);
-
-    logMessage(user.email, email);
-
-    input.value = "";
-    loadChatPopup(email, id);
-}
-
 // ========================
 // 💬 CHARGER MESSAGES
 // ========================
