@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tarifs — Aura</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { background: #0d0d0d; font-family: 'Inter', sans-serif; color: #fff; min-height: 100vh; }
@@ -18,24 +18,37 @@
         .btn-outline:hover { border-color: #ffffff40; color: #fff; }
         .btn-rose { background: #e8457a; color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; transition: background 0.2s; }
         .btn-rose:hover { background: #d63d6e; }
-        .hero { text-align: center; padding: 4rem 1.5rem 3rem; position: relative; z-index: 2; }
+        .hero { text-align: center; padding: 4rem 1.5rem 2rem; position: relative; z-index: 2; }
         .hero-badge { display: inline-block; background: #e8457a18; border: 0.5px solid #e8457a44; color: #e8457a; font-size: 12px; padding: 6px 16px; border-radius: 100px; margin-bottom: 1.5rem; letter-spacing: 1px; }
         .hero h1 { font-family: 'Syne', sans-serif; font-size: 38px; font-weight: 700; letter-spacing: -2px; margin-bottom: 1rem; line-height: 1.1; }
         .hero h1 em { color: #e8457a; font-style: normal; }
-        .hero p { font-size: 15px; color: #555; max-width: 420px; margin: 0 auto; line-height: 1.7; }
-        .plans { max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; position: relative; z-index: 2; }
+        .hero p { font-size: 15px; color: #555; max-width: 420px; margin: 0 auto 2rem; line-height: 1.7; }
+
+        /* TOGGLE */
+        .toggle-wrap { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-bottom: 3rem; position: relative; z-index: 2; }
+        .toggle-label { font-size: 13px; color: #555; transition: color 0.2s; }
+        .toggle-label.active { color: #fff; }
+        .toggle { width: 44px; height: 24px; background: #2a2a2a; border-radius: 999px; position: relative; cursor: pointer; border: 0.5px solid #ffffff20; transition: background 0.3s; }
+        .toggle.on { background: #e8457a; }
+        .toggle::after { content: ''; position: absolute; width: 18px; height: 18px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: left 0.3s; }
+        .toggle.on::after { left: 22px; }
+        .save-badge { font-size: 11px; background: #e8457a18; color: #e8457a; padding: 3px 10px; border-radius: 100px; border: 0.5px solid #e8457a44; }
+
+        .plans { max-width: 980px; margin: 0 auto; padding: 0 1.5rem 3rem; position: relative; z-index: 2; }
         .plans-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
         .plan-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 20px; padding: 1.8rem; transition: border-color 0.2s, transform 0.2s; position: relative; }
         .plan-card:hover { transform: translateY(-4px); }
         .plan-card.popular { border-color: #e8457a55; }
-        .popular-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #e8457a; color: #fff; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; padding: 4px 16px; border-radius: 100px; white-space: nowrap; letter-spacing: 0.5px; }
+        .popular-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #e8457a; color: #fff; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; padding: 4px 16px; border-radius: 100px; white-space: nowrap; }
         .plan-icon { font-size: 32px; margin-bottom: 1rem; }
         .plan-name { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 0.3rem; }
-        .plan-desc { font-size: 12px; color: #555; margin-bottom: 1.5rem; line-height: 1.5; }
-        .plan-price { margin-bottom: 1.5rem; }
+        .plan-desc { font-size: 12px; color: #555; margin-bottom: 1.2rem; line-height: 1.5; }
+        .plan-price { margin-bottom: 0.3rem; }
         .plan-price .amount { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 700; color: #e8457a; }
         .plan-price .period { font-size: 13px; color: #444; }
         .plan-price .free { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 700; color: #fff; }
+        .plan-annual { font-size: 11px; color: #444; margin-bottom: 1.2rem; min-height: 16px; }
+        .plan-annual span { color: #e8457a; }
         .plan-features { list-style: none; margin-bottom: 1.5rem; }
         .plan-features li { font-size: 13px; color: #666; padding: 6px 0; border-bottom: 0.5px solid #ffffff08; display: flex; align-items: center; gap: 8px; }
         .plan-features li:last-child { border-bottom: none; }
@@ -50,9 +63,23 @@
         .btn-plan-rose:hover { background: #d63d6e; }
         .btn-plan-dark { background: #222; color: #fff; }
         .btn-plan-dark:hover { background: #2a2a2a; }
-        .coming-soon { display: inline-block; background: #ffffff08; border: 0.5px solid #ffffff15; color: #444; font-size: 10px; padding: 2px 8px; border-radius: 100px; margin-left: 6px; vertical-align: middle; }
+        .coming-soon { display: inline-block; background: #ffffff08; border: 0.5px solid #ffffff15; color: #444; font-size: 10px; padding: 2px 8px; border-radius: 100px; margin-left: 6px; }
+
+        /* BOOSTS */
+        .boosts { max-width: 980px; margin: 0 auto 4rem; padding: 0 1.5rem; position: relative; z-index: 2; }
+        .boosts h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 0.5rem; }
+        .boosts-sub { font-size: 13px; color: #555; text-align: center; margin-bottom: 2rem; }
+        .boosts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+        .boost-card { background: #161616; border: 0.5px solid #ffffff15; border-radius: 16px; padding: 1.4rem; text-align: center; transition: border-color 0.2s; }
+        .boost-card:hover { border-color: #e8457a33; }
+        .boost-icon { font-size: 28px; margin-bottom: 0.5rem; }
+        .boost-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 0.3rem; }
+        .boost-desc { font-size: 12px; color: #555; margin-bottom: 0.8rem; line-height: 1.4; }
+        .boost-price { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; color: #e8457a; }
+
+        /* FAQ */
         .faq { max-width: 600px; margin: 0 auto; padding: 0 1.5rem 4rem; position: relative; z-index: 2; }
-        .faq h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 2rem; letter-spacing: -0.5px; }
+        .faq h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 2rem; }
         .faq h2 em { color: #e8457a; font-style: normal; }
         .faq-item { background: #161616; border: 0.5px solid #ffffff15; border-radius: 12px; padding: 1.2rem 1.5rem; margin-bottom: 10px; cursor: pointer; transition: border-color 0.2s; }
         .faq-item:hover { border-color: #e8457a33; }
@@ -78,7 +105,14 @@
     <div class="hero">
         <div class="hero-badge">💳 Tarifs simples et transparents</div>
         <h1>Trouve ton <em>Aura</em>,<br>gratuitement</h1>
-        <p>Les fonctionnalités essentielles sont gratuites pour toujours. Le premium débloque encore plus de possibilités.</p>
+        <p>Pas d'engagement, pas de piège. Tu paies uniquement si tu veux aller plus loin.</p>
+    </div>
+
+    <div class="toggle-wrap">
+        <span class="toggle-label active" id="label-month">Mensuel</span>
+        <div class="toggle" id="billing-toggle" onclick="toggleBilling()"></div>
+        <span class="toggle-label" id="label-year">Annuel</span>
+        <span class="save-badge">−2 mois offerts</span>
     </div>
 
     <div class="plans">
@@ -88,11 +122,9 @@
             <div class="plan-card">
                 <div class="plan-icon">🆓</div>
                 <div class="plan-name">Découverte</div>
-                <div class="plan-desc">Pour découvrir Aura et trouver tes premiers matchs.</div>
-                <div class="plan-price">
-                    <span class="free">0€</span>
-                    <span class="period"> / toujours</span>
-                </div>
+                <div class="plan-desc">Pour explorer Aura et faire tes premiers matchs.</div>
+                <div class="plan-price"><span class="free">0€</span><span class="period"> / toujours</span></div>
+                <div class="plan-annual">&nbsp;</div>
                 <ul class="plan-features">
                     <li class="ok">Swipe illimité</li>
                     <li class="ok">Matchs illimités</li>
@@ -112,9 +144,10 @@
                 <div class="plan-name">Connexion</div>
                 <div class="plan-desc">Pour échanger sans limites avec tes matchs.</div>
                 <div class="plan-price">
-                    <span class="amount">4,99€</span>
+                    <span class="amount" id="price-connexion">3,99€</span>
                     <span class="period"> / mois</span>
                 </div>
+                <div class="plan-annual" id="annual-connexion">&nbsp;</div>
                 <ul class="plan-features">
                     <li class="ok">Tout du gratuit</li>
                     <li class="ok">Messages illimités 💬</li>
@@ -125,9 +158,7 @@
                     <li class="no">Boost de profil</li>
                     <li class="no">Badge vérifié</li>
                 </ul>
-                <a href="inscription.html" class="btn-plan btn-plan-dark">
-                    Bientôt <span class="coming-soon">soon</span>
-                </a>
+                <a href="inscription.html" class="btn-plan btn-plan-dark">Bientôt <span class="coming-soon">soon</span></a>
             </div>
 
             <!-- AFFINITÉ -->
@@ -137,9 +168,10 @@
                 <div class="plan-name">Affinité</div>
                 <div class="plan-desc">Pour maximiser tes chances de trouver la bonne personne.</div>
                 <div class="plan-price">
-                    <span class="amount">7,99€</span>
+                    <span class="amount" id="price-affinite">7,99€</span>
                     <span class="period"> / mois</span>
                 </div>
+                <div class="plan-annual" id="annual-affinite">&nbsp;</div>
                 <ul class="plan-features">
                     <li class="ok">Tout de Connexion</li>
                     <li class="ok">Qui a visité ton profil 👀</li>
@@ -150,9 +182,7 @@
                     <li class="no">Badge vérifié</li>
                     <li class="no">Support prioritaire</li>
                 </ul>
-                <a href="inscription.html" class="btn-plan btn-plan-rose">
-                    Bientôt <span class="coming-soon">soon</span>
-                </a>
+                <a href="inscription.html" class="btn-plan btn-plan-rose">Bientôt <span class="coming-soon">soon</span></a>
             </div>
 
             <!-- AURA -->
@@ -161,9 +191,10 @@
                 <div class="plan-name">Aura</div>
                 <div class="plan-desc">L'expérience ultime pour les plus sérieux.</div>
                 <div class="plan-price">
-                    <span class="amount">14,99€</span>
+                    <span class="amount" id="price-aura">14,99€</span>
                     <span class="period"> / mois</span>
                 </div>
+                <div class="plan-annual" id="annual-aura">&nbsp;</div>
                 <ul class="plan-features">
                     <li class="ok">Tout de Affinité</li>
                     <li class="ok">Boost de profil 🚀</li>
@@ -174,40 +205,65 @@
                     <li class="ok">Profil mis en avant</li>
                     <li class="ok">Super Likes illimités</li>
                 </ul>
-                <a href="inscription.html" class="btn-plan btn-plan-dark">
-                    Bientôt <span class="coming-soon">soon</span>
-                </a>
+                <a href="inscription.html" class="btn-plan btn-plan-dark">Bientôt <span class="coming-soon">soon</span></a>
             </div>
 
         </div>
     </div>
 
+    <!-- BOOSTS -->
+    <div class="boosts">
+        <h2>Coups de pouce ponctuels ⚡</h2>
+        <p class="boosts-sub">Sans abonnement. Tu achètes quand tu veux, tu utilises quand tu veux.</p>
+        <div class="boosts-grid">
+            <div class="boost-card">
+                <div class="boost-icon">⚡</div>
+                <div class="boost-name">Boost 24h</div>
+                <div class="boost-desc">Ton profil passe devant les autres pendant 24h dans ta zone.</div>
+                <div class="boost-price">1,99€</div>
+            </div>
+            <div class="boost-card">
+                <div class="boost-icon">✨</div>
+                <div class="boost-name">Super Like</div>
+                <div class="boost-desc">Signal fort — cette personne saura que tu t'es démarqué.</div>
+                <div class="boost-price">0,99€</div>
+            </div>
+            <div class="boost-card">
+                <div class="boost-icon">🔙</div>
+                <div class="boost-name">Retour en arrière</div>
+                <div class="boost-desc">Tu as swipé trop vite ? Reviens sur le profil précédent.</div>
+                <div class="boost-price">0,49€</div>
+            </div>
+            <div class="boost-card">
+                <div class="boost-icon">📦</div>
+                <div class="boost-name">Pack Lancement</div>
+                <div class="boost-desc">3 Boosts + 5 Super Likes + 10 Retours. Parfait pour démarrer.</div>
+                <div class="boost-price">5,99€</div>
+            </div>
+        </div>
+    </div>
+
     <div class="faq">
         <h2>Questions <em>fréquentes</em></h2>
-
         <div class="faq-item" onclick="toggleFaq(this)">
             <div class="faq-question">Est-ce vraiment gratuit ? <span class="faq-arrow">▾</span></div>
-            <div class="faq-answer">Oui ! L'inscription et toutes les fonctionnalités de base sont 100% gratuites et le resteront. Le premium est optionnel et apporte des avantages supplémentaires.</div>
+            <div class="faq-answer">Oui ! L'inscription et toutes les fonctionnalités de base sont 100% gratuites et le resteront.</div>
         </div>
-
         <div class="faq-item" onclick="toggleFaq(this)">
             <div class="faq-question">Quand sera disponible le premium ? <span class="faq-arrow">▾</span></div>
             <div class="faq-answer">Les formules premium sont en cours de développement. Tu seras notifié dès qu'elles seront disponibles !</div>
         </div>
-
         <div class="faq-item" onclick="toggleFaq(this)">
             <div class="faq-question">Puis-je annuler à tout moment ? <span class="faq-arrow">▾</span></div>
-            <div class="faq-answer">Oui, tu pourras annuler ton abonnement à tout moment depuis tes paramètres, sans engagement ni frais cachés.</div>
+            <div class="faq-answer">Oui, tu pourras annuler à tout moment depuis tes paramètres, sans engagement ni frais cachés.</div>
         </div>
-
         <div class="faq-item" onclick="toggleFaq(this)">
             <div class="faq-question">Mes données sont-elles sécurisées ? <span class="faq-arrow">▾</span></div>
-            <div class="faq-answer">Absolument ! Tes mots de passe sont chiffrés, tes données ne sont jamais vendues et tu peux les exporter ou les supprimer à tout moment.</div>
+            <div class="faq-answer">Absolument ! Tes mots de passe sont chiffrés, tes données ne sont jamais vendues.</div>
         </div>
-
         <div class="faq-item" onclick="toggleFaq(this)">
             <div class="faq-question">C'est quoi la limite des 3 messages ? <span class="faq-arrow">▾</span></div>
-            <div class="faq-answer">En version gratuite, tu peux envoyer 3 messages par conversation. Pour des échanges illimités, passe à la formule Connexion à 4,99€/mois.</div>
+            <div class="faq-answer">En version gratuite, tu peux envoyer 3 messages par conversation. Pour des échanges illimités, passe à la formule Connexion.</div>
         </div>
     </div>
 
@@ -221,6 +277,29 @@
 
     <script src="JS/cookies.js"></script>
     <script>
+        let isAnnual = false;
+        const prices = {
+            connexion: { monthly: '3,99€', annual: '3,32€' },
+            affinite:  { monthly: '7,99€', annual: '6,66€' },
+            aura:      { monthly: '14,99€', annual: '12,49€' }
+        };
+
+        function toggleBilling() {
+            isAnnual = !isAnnual;
+            document.getElementById('billing-toggle').classList.toggle('on', isAnnual);
+            document.getElementById('label-month').classList.toggle('active', !isAnnual);
+            document.getElementById('label-year').classList.toggle('active', isAnnual);
+
+            document.getElementById('price-connexion').textContent = isAnnual ? prices.connexion.annual : prices.connexion.monthly;
+            document.getElementById('annual-connexion').innerHTML = isAnnual ? `soit <span style="color:#e8457a">${prices.connexion.annual}/mois</span> · facturé 39,84€/an` : '&nbsp;';
+
+            document.getElementById('price-affinite').textContent = isAnnual ? prices.affinite.annual : prices.affinite.monthly;
+            document.getElementById('annual-affinite').innerHTML = isAnnual ? `soit <span style="color:#e8457a">${prices.affinite.annual}/mois</span> · facturé 79,92€/an` : '&nbsp;';
+
+            document.getElementById('price-aura').textContent = isAnnual ? prices.aura.annual : prices.aura.monthly;
+            document.getElementById('annual-aura').innerHTML = isAnnual ? `soit <span style="color:#e8457a">${prices.aura.annual}/mois</span> · facturé 149,88€/an` : '&nbsp;';
+        }
+
         function toggleFaq(item) {
             item.classList.toggle("open");
         }
