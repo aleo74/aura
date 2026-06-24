@@ -116,8 +116,8 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 app.post('/api/inscription', async (req, res) => {
+  console.log("INSCRIPTION REÇUE:", req.body);
   const { pseudo, email, motdepasse, naissance, ville, sexe, recherche, questionSecrete, reponseSecrete } = req.body;
-  if (!email || !motdepasse || !pseudo) return res.status(400).json({ error: 'Pseudo, email et mot de passe requis.' });
   try {
     const [rows] = await db.promise().query('SELECT id FROM utilisateurs WHERE email = ?', [email]);
     if (rows.length > 0) return res.status(409).json({ error: 'Email déjà utilisé.' });
